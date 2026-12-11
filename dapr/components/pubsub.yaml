@@ -1,0 +1,14 @@
+# Local: Redis Streams (created by `dapr init`).
+# Azure: replace with pubsub.azure.servicebus.topics — application code does not change.
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: pubsub
+spec:
+  type: pubsub.redis
+  version: v1
+  metadata:
+    - name: redisHost
+      value: localhost:6379
+    - name: redisPassword
+      value: ""

@@ -1,0 +1,26 @@
+### Submit a request (Cases API — port shown in the Aspire dashboard)
+@cases = http://localhost:5080
+
+POST {{cases}}/api/cases
+Content-Type: application/json
+
+{
+  "applicantName": "Ana García",
+  "applicantEmail": "ana@example.com",
+  "subject": "Alta en el padrón",
+  "description": "Me he mudado a San Fernando el 1 de diciembre y quiero empadronarme en la calle Real 10."
+}
+
+### Get the case (status should move to Triaged or PendingHumanReview within seconds)
+GET {{cases}}/api/cases/{{id}}
+
+### Human-in-the-loop review
+POST {{cases}}/api/cases/{{id}}/review
+Content-Type: application/json
+
+{
+  "procedureCode": "PADRON-ALTA",
+  "priority": "Normal",
+  "summary": "Alta en el padrón por cambio de domicilio",
+  "reviewer": "funcionario.01"
+}

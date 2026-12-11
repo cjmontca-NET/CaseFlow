@@ -1,0 +1,23 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CaseFlow.AppHost/CaseFlow.AppHost.csproj" />
+    <Project Path="src/CaseFlow.ServiceDefaults/CaseFlow.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/src/BuildingBlocks/">
+    <Project Path="src/BuildingBlocks/CaseFlow.Contracts/CaseFlow.Contracts.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/" />
+  <Folder Name="/src/Services/Cases/">
+    <Project Path="src/Services/Cases/CaseFlow.Cases.Api/CaseFlow.Cases.Api.csproj" />
+    <Project Path="src/Services/Cases/CaseFlow.Cases.Application/CaseFlow.Cases.Application.csproj" />
+    <Project Path="src/Services/Cases/CaseFlow.Cases.Domain/CaseFlow.Cases.Domain.csproj" />
+    <Project Path="src/Services/Cases/CaseFlow.Cases.Infrastructure/CaseFlow.Cases.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/Triage/">
+    <Project Path="src/Services/Triage/CaseFlow.Triage.Api/CaseFlow.Triage.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CaseFlow.Cases.Domain.Tests/CaseFlow.Cases.Domain.Tests.csproj" />
+    <Project Path="tests/CaseFlow.Triage.Tests/CaseFlow.Triage.Tests.csproj" />
+  </Folder>
+</Solution>

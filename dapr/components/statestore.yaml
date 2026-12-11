@@ -1,0 +1,17 @@
+# Local: Redis. Azure: replace with state.azure.cosmosdb — application code does not change.
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: statestore
+spec:
+  type: state.redis
+  version: v1
+  metadata:
+    - name: redisHost
+      value: localhost:6379
+    - name: redisPassword
+      value: ""
+    - name: actorStateStore
+      value: "false"
+scopes:
+  - cases-api

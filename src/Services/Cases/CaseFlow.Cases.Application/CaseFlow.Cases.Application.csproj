@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\CaseFlow.Cases.Domain\CaseFlow.Cases.Domain.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\CaseFlow.Contracts\CaseFlow.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+</Project>
