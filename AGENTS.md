@@ -1,0 +1,106 @@
+# AGENTS.md — context for AI coding assistants
+
+This file gives an AI assistant (Claude Code, GitHub Copilot, Cursor…) the context it needs to work on this repo.
+Copy it as `CLAUDE.md` for Claude Code or `.github/copilot-instructions.md` for Copilot if your tool doesn't read `AGENTS.md`.
+
+## Purpose of the project
+
+CaseFlow is a **portfolio project** by a Senior .NET full-stack developer. It shows, with original code and a
+fictional domain, the kind of system he built professionally: automating public-administration processes with AI
+on top of .NET microservices, Dapr, Azure messaging and Cosmos DB.
+
+- The audience is **recruiters and technical interviewers**. Code must be clean, idiomatic, and easy to explain in a 30-minute walkthrough.
+- **Never** reference real clients, former employers, internal project names or real systems. The domain is a generic Spanish public administration.
+- Code, comments, commits and docs are in **English**. Domain sample data, and the agent's `Summary` output, may be in Spanish.
+
+## Domain
+
+Citizens submit requests (`Case`). An AI agent classifies each one into an administrative procedure from a catalogue.
+A civil servant reviews it when the AI is not confident (**human-in-the-loop**).
+
+Business rule (lives in the domain, `Case.ApplyAutomaticTriage`): an AI triage is accepted automatically only if
+`confidence >= Triage:AutoAcceptThreshold` (default 0.8) **and** no required information is missing. Otherwise the case goes to `PendingHumanReview`.
+
+Statuses: `Submitted → Triaged | PendingHumanReview → Triaged → Closed`.
+
+## Architecture
+
+```
+Citizen → Cases API ──(case-submitted)──► Dapr pub/sub ──► Triage API (AI agent + tools)
+             ▲  │                                              │
+             │  └── Dapr state store (Redis / Cosmos DB)       │
+             └──────────────(case-triaged)─────────────────────┘
+```
+
+| Project | Responsibility |
+|---|---|
+| `src/CaseFlow.AppHost` | .NET Aspire orchestration: services, Dapr sidecars, Ollama + Open WebUI |
+| `src/CaseFlow.ServiceDefaults` | OpenTelemetry (including `Microsoft.Extensions.AI` / Agent Framework sources), health checks, resilience, service discovery |
+| `src/BuildingBlocks/CaseFlow.Contracts` | Integration events + topic names (public contract between services) |
+| `src/Services/Cases/*.Domain` | `Case` aggregate, `TriageDecision` value object, domain events, `DomainException` |
+| `src/Services/Cases/*.Application` | `CaseService` use cases; ports `ICaseRepository`, `IEventPublisher`; `TriageOptions` |
+| `src/Services/Cases/*.Infrastructure` | Dapr adapters (`DaprCaseRepository`, `DaprEventPublisher`) |
+| `src/Services/Cases/*.Api` | Minimal APIs, ProblemDetails (`DomainExceptionHandler` → 422), Dapr subscription `/events/case-triaged` |
+| `src/Services/Triage/CaseFlow.Triage.Api` | `TriageAgent` (Microsoft Agent Framework), `ProcedureCatalog` tools, guardrails, `/events/case-submitted`, `/api/triage/preview` |
+| `tests/*` | xUnit v3 unit tests (domain + agent with a fake `IChatClient`) |
+
+Dependency rule: Domain ← Application ← Infrastructure ← Api. The Domain has no external dependencies.
+
+## Tech stack and versions (keep them aligned)
+
+- **.NET 10 (LTS)**, C# latest, `global.json` pins SDK 10.0.100 with `rollForward: latestFeature`.
+- **Central Package Management**: all versions live in `Directory.Packages.props`; csproj files have `PackageReference` without versions.
+- **Aspire 17**: AppHost uses `Microsoft.NET.Sdk` + `Aspire.Hosting.AppHost` + `Aspire.Hosting.Dotnet`, and services are added with `builder.AddDotnetProject("name", "relative/path")`. Do **not** go back to `Aspire.AppHost.Sdk` / `AddProject<Projects.X>()` (obsolete, warning ASPIRE012).
+- **Dapr**: `CommunityToolkit.Aspire.Hosting.Dapr` 13.0.0 (latest stable; works with Aspire 17). Components in `dapr/components` (pubsub + statestore on the Redis created by `dapr init`). The state store is scoped to `cases-api`.
+- **AI**: `Microsoft.Agents.AI` 1.x on `Microsoft.Extensions.AI.IChatClient`. Ollama through `CommunityToolkit.Aspire.Hosting.Ollama` / `CommunityToolkit.Aspire.OllamaSharp` (connection name `chat-model`). Default model `qwen3:4b`, overridable with `--Ollama:Model=...`. Models must support tool calling.
+- **Tests**: xUnit v3 on **Microsoft Testing Platform**, enabled in `global.json` (`"test": { "runner": "Microsoft.Testing.Platform" }`). The VSTest runner fails on the .NET 10 SDK. Test projects have `OutputType=Exe` and a global `using Xunit`.
+- **Build**: `TreatWarningsAsErrors=true` and `AnalysisLevel=latest-recommended` in `Directory.Build.props`. A curated `NoWarn` list there silences noisy analyzers and the experimental AI diagnostics. Add to it only with a reason.
+
+## Conventions
+
+- Minimal APIs grouped per feature (`MapCaseEndpoints`); return `TypedResults`/`Results`; errors as RFC 9457 ProblemDetails.
+- Logging uses `[LoggerMessage]` source generators (classes are `partial`).
+- Time comes from an injected `TimeProvider` (tests use a fixed clock). IDs are `Guid.CreateVersion7`.
+- Aggregates expose behaviour, not setters. Persistence goes through `CaseSnapshot` (`ToSnapshot` / `Rehydrate`). Snapshots must survive `JsonSerializerOptions.Web` (Dapr's serializer); there is a test for it.
+- Integration event handlers must be **idempotent** (Dapr delivers at least once).
+- AI code rules:
+  - The agent must only use procedure codes returned by its tools.
+  - Model output is always typed (`RunAsync<T>`) and passed through `TriageAgent.Sanitize` before use.
+  - The citizen's text is wrapped in delimiters and treated as data (prompt-injection mitigation).
+  - Unit tests never call a real LLM; use a fake `IChatClient`. Model quality belongs in an evaluation suite.
+- Every architectural decision gets a short ADR in `docs/adr` (context / decision / consequences).
+
+## How to run
+
+Prerequisites: .NET 10 SDK, Docker, Dapr CLI with `dapr init` run (without sudo).
+
+```bash
+dotnet run --project src/CaseFlow.AppHost   # Aspire dashboard URL is printed in the console
+dotnet build                                # must stay at 0 warnings
+dotnet test                                 # 17 tests, all green
+```
+
+On first run, the Ollama image and model download take several minutes; `triage-api` waits for the model.
+Cases API Scalar UI: `http://localhost:<port>/scalar` (port shown in the dashboard). Sample calls are in `requests.http`.
+
+## Current status
+
+- ✅ Skeleton done: domain, use cases, Dapr adapters, Cases + Triage APIs, agent with tools + structured output + guardrails, Aspire host, OpenTelemetry, CI (GitHub Actions), README, architecture doc, ADR 0001 (Dapr) and ADR 0002 (Agent Framework + HITL), roadmap.
+- ✅ Builds with 0 warnings; 17 unit tests pass.
+- ⏳ End-to-end run with Dapr + Ollama on the developer's Linux machine (Acer Nitro, NVIDIA GPU) in progress.
+
+## Next steps (suggested order, one PR each)
+
+1. **Verify end-to-end** and fix anything found (ports in `requests.http`, model behaviour with tool calling).
+2. **GPU for Ollama** (optional): `.WithGPUSupport()` on the Ollama resource; requires `nvidia-container-toolkit`.
+3. **Multi-agent workflow** with Agent Framework Workflows: classifier → document/data extractor → reviewer agent. Keep the domain rule as the final gate. Add an ADR.
+4. **MCP server** in .NET exposing the procedure catalogue (and maybe case lookup), consumed by the Triage agent and usable from an IDE.
+5. **Evaluation suite** (`Microsoft.Extensions.AI.Evaluation`) with a dataset of realistic requests and expected procedures; run it on demand, not in the unit-test CI job.
+6. **Transactional outbox** for `case-submitted`.
+7. **AuthN/AuthZ**: OAuth2/OIDC (Keycloak in Aspire locally, Entra ID in Azure); roles citizen / civil servant.
+8. **Audit trail** via a centralised Azure Functions (isolated worker) consumer of domain events.
+9. **React + TypeScript front-end** (Redux Toolkit, tests with Jest or Vitest): citizen form + civil-servant review inbox; add it to the AppHost.
+10. **Integration tests** with `Aspire.Hosting.Testing` / Testcontainers.
+11. **Deploy** to Azure Container Apps with `azd` (Service Bus + Cosmos DB Dapr components) and link the demo in the README.
+
+When finishing a step: keep the build at 0 warnings, add or update tests, update `README.md`, `docs/roadmap.md` and this file's "Current status".
