@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.Extensions.AI.Evaluation" />
+    <PackageReference Include="OllamaSharp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Services\Triage\CaseFlow.Triage.Api\CaseFlow.Triage.Api.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="dataset.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -10,6 +10,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Services\Triage\CaseFlow.Triage.Api\CaseFlow.Triage.Api.csproj" />
+    <ProjectReference Include="..\..\evals\CaseFlow.Triage.Evaluation\CaseFlow.Triage.Evaluation.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

@@ -42,6 +42,7 @@ Citizen → Cases API ──(case-submitted)──► Dapr pub/sub ──► Tri
 | `src/Services/Cases/*.Infrastructure` | Dapr adapters (`DaprCaseRepository`, `DaprEventPublisher`) |
 | `src/Services/Cases/*.Api` | Minimal APIs, ProblemDetails (`DomainExceptionHandler` → 422), Dapr subscription `/events/case-triaged` |
 | `src/Services/Triage/CaseFlow.Triage.Api` | `TriageAgent` (Microsoft Agent Framework), `ProcedureCatalog` tools, guardrails, `/events/case-submitted`, `/api/triage/preview` |
+| `evals/CaseFlow.Triage.Evaluation` | On-demand evaluation of the real agent over a labelled dataset (not part of CI tests) |
 | `tests/*` | xUnit v3 unit tests (domain + agent with a fake `IChatClient`) |
 
 Dependency rule: Domain ← Application ← Infrastructure ← Api. The Domain has no external dependencies.
@@ -78,7 +79,7 @@ Prerequisites: .NET 10 SDK, Docker, Dapr CLI with `dapr init` run (without sudo)
 ```bash
 dotnet run --project src/CaseFlow.AppHost   # Aspire dashboard URL is printed in the console
 dotnet build                                # must stay at 0 warnings
-dotnet test                                 # 28 tests, all green
+dotnet test                                 # 31 tests, all green
 ```
 
 On first run, the Ollama image and model download take several minutes; `triage-api` waits for the model.
@@ -87,8 +88,9 @@ Cases API Scalar UI: `http://localhost:<port>/scalar` (port shown in the dashboa
 ## Current status
 
 - ✅ Skeleton done: domain, use cases, Dapr adapters, Cases + Triage APIs, agent with tools + structured output + guardrails, Aspire host, OpenTelemetry, CI (GitHub Actions), README, architecture doc, ADR 0001 (Dapr) and ADR 0002 (Agent Framework + HITL), ADR 0003 (multi-step triage), roadmap.
-- ✅ Builds with 0 warnings; 28 unit tests pass.
+- ✅ Builds with 0 warnings; 31 unit tests pass.
 - ✅ End-to-end run with Dapr + Ollama (`qwen2.5:3b`, CPU, about 1 to 2 min per case): 4/4 sample requests got the right procedure, 3/4 the right missing information.
+- ⚠️ Evaluation (15 cases, `qwen2.5:3b`): procedure 14/15, missing information 11/15, no unsafe acceptance 15/15. The prompt-injection case gets the wrong procedure.
 - ✅ Summaries are one English sentence, written from the request alone, without identity numbers or emails.
 
 ## Next steps (suggested order, one PR each)
@@ -97,7 +99,7 @@ Cases API Scalar UI: `http://localhost:<port>/scalar` (port shown in the dashboa
 2. **GPU for Ollama** (optional): `.WithGPUSupport()` on the Ollama resource; requires `nvidia-container-toolkit`.
 3. **Multi-agent workflow** with Agent Framework Workflows: classifier → document/data extractor → reviewer agent. Keep the domain rule as the final gate. Add an ADR.
 4. **MCP server** in .NET exposing the procedure catalogue (and maybe case lookup), consumed by the Triage agent and usable from an IDE.
-5. **Evaluation suite** (`Microsoft.Extensions.AI.Evaluation`) with a dataset of realistic requests and expected procedures; run it on demand, not in the unit-test CI job.
+5. ~~**Evaluation suite**~~ done (`evals/`). Still to fix: the prompt-injection case in `docs/evaluation.md`.
 6. **Transactional outbox** for `case-submitted`.
 7. **AuthN/AuthZ**: OAuth2/OIDC (Keycloak in Aspire locally, Entra ID in Azure); roles citizen / civil servant.
 8. **Audit trail** via a centralised Azure Functions (isolated worker) consumer of domain events.

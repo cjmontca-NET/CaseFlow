@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/evals/">
+    <Project Path="evals/CaseFlow.Triage.Evaluation/CaseFlow.Triage.Evaluation.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/CaseFlow.AppHost/CaseFlow.AppHost.csproj" />
     <Project Path="src/CaseFlow.ServiceDefaults/CaseFlow.ServiceDefaults.csproj" />
