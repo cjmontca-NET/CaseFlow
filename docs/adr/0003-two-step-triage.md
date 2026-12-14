@@ -1,4 +1,4 @@
-# ADR 0003 — Two-step triage: tools first, structured output second
+# ADR 0003 — Multi-step triage: tools, classification, evidence check
 
 **Status:** accepted
 
@@ -7,11 +7,13 @@ The first version asked for tools and structured output in the same run (`RunAsy
 
 ## Decision
 - **Step 1:** the triage agent reasons with the catalogue tools, with no response format.
-- **Step 2:** a tool-less agent turns that conversation into a typed `TriageResult`.
+- **Step 2:** a tool-less agent turns that conversation into a typed `TriageClassification`.
+- **Step 3:** another call quotes, for each catalogue requirement, the words of the request that provide it. Code (`RequirementVerification`) treats a requirement as missing unless the quote really appears in the request.
 - Guardrails and the domain acceptance rule stay as in ADR 0002.
 
 ## Consequences
 - ✅ The model reads the catalogue, and the output is still typed and validated.
 - ✅ A test checks the order: tool calls without a response format, then structured output without tools.
-- ⚠️ One more model call per case, so more latency.
-- ⚠️ With a small local model the list of missing information is unreliable; the evaluation suite (roadmap) should measure it.
+- ✅ The model cannot claim information was provided by quoting words that are not there.
+- ⚠️ More model calls per case, so more latency (about 1.5 to 4 minutes on CPU).
+- ⚠️ A real quote can still be irrelevant, and a small model can miss information that is there; the evaluation suite (roadmap) should measure both.

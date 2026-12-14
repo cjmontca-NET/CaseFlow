@@ -14,7 +14,7 @@ public sealed class TriageAgentToolCallingTests
 {
     private sealed record Call(IReadOnlyList<ChatMessage> Messages, ChatOptions? Options);
 
-    /// <summary>Scripted model: asks for the catalogue, answers in free text, then in JSON.</summary>
+    /// <summary>Scripted model: asks for the catalogue, answers in free text, then classifies and quotes evidence.</summary>
     private sealed class ScriptedChatClient : IChatClient
     {
         public List<Call> Calls { get; } = [];
@@ -26,7 +26,13 @@ public sealed class TriageAgentToolCallingTests
             {
                 1 => new(ChatRole.Assistant, [new FunctionCallContent("call-1", nameof(ProcedureCatalog.ListProcedures))]),
                 2 => new(ChatRole.Assistant, "It is a registration in the municipal census."),
-                _ => new(ChatRole.Assistant, JsonSerializer.Serialize(new TriageResult("PADRON-ALTA", "Normal", "Alta", 0.9, [])))
+                3 => new(ChatRole.Assistant, JsonSerializer.Serialize(new TriageClassification("PADRON-ALTA", "Normal", "Alta", 0.9))),
+                _ => new(ChatRole.Assistant, JsonSerializer.Serialize(new RequirementReport(
+                [
+                    new("full address", "calle Real 10"),
+                    new("identity document", "DNI 00000000T"), // invented: not in the request
+                    new("date of arrival", "")
+                ])))
             };
             return Task.FromResult(new ChatResponse(reply));
         }
@@ -44,12 +50,13 @@ public sealed class TriageAgentToolCallingTests
     {
         using var chat = new ScriptedChatClient();
         var agent = new TriageAgent(chat, new ProcedureCatalog(), NullLoggerFactory.Instance);
-        var request = new CaseSubmittedIntegrationEvent(Guid.NewGuid(), "EXP-2026-ABCD1234", "Alta", "Quiero empadronarme.");
+        var request = new CaseSubmittedIntegrationEvent(Guid.NewGuid(), "EXP-2026-ABCD1234", "Alta", "Quiero empadronarme en la calle Real 10.");
 
         var result = await agent.TriageAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Equal("PADRON-ALTA", result.ProcedureCode);
-        Assert.Equal(3, chat.Calls.Count);
+        Assert.Equal(4, chat.Calls.Count);
+        Assert.Equal(["identity document", "date of arrival"], result.MissingInformation);
 
         Assert.All(chat.Calls.Take(2), call => Assert.Null(call.Options?.ResponseFormat));
         Assert.NotEmpty(chat.Calls[0].Options!.Tools!);
