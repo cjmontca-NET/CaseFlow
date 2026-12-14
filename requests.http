@@ -21,6 +21,6 @@ Content-Type: application/json
 {
   "procedureCode": "PADRON-ALTA",
   "priority": "Normal",
-  "summary": "Alta en el padrón por cambio de domicilio",
+  "summary": "Census registration after a change of address",
   "reviewer": "funcionario.01"
 }

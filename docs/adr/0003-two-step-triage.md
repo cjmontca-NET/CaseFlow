@@ -8,7 +8,8 @@ The first version asked for tools and structured output in the same run (`RunAsy
 ## Decision
 - **Step 1:** the triage agent reasons with the catalogue tools, with no response format.
 - **Step 2:** a tool-less agent turns that conversation into a typed `TriageClassification`.
-- **Step 3:** another call quotes, for each catalogue requirement, the words of the request that provide it. Code (`RequirementVerification`) treats a requirement as missing unless the quote really appears in the request.
+- **Step 3:** a call that only sees the request writes a one-sentence English summary, with a cap on output tokens. Code keeps the first sentence and redacts identity numbers and emails.
+- **Step 4:** another call quotes, for each catalogue requirement, the words of the request that provide it. Code (`RequirementVerification`) treats a requirement as missing unless the quote really appears in the request.
 - Guardrails and the domain acceptance rule stay as in ADR 0002.
 
 ## Consequences

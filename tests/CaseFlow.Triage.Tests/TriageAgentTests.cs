@@ -77,6 +77,24 @@ public sealed class TriageAgentTests
     public void Confidence_is_clamped(double raw, double expected) =>
         Assert.Equal(expected, TriageAgent.Sanitize(new TriageResult("QUEJA-SERVICIO", "Low", "x", raw, [])).Confidence);
 
+    [Theory]
+    [InlineData("Ana, DNI 00000000T, asks to register.", "Ana, DNI [redacted], asks to register.")]
+    [InlineData("NIE X1234567L and ana@example.com", "NIE [redacted] and [redacted]")]
+    [InlineData("Refund of 340 euros charged twice in 2026.", "Refund of 340 euros charged twice in 2026.")]
+    public void Personal_identifiers_are_removed_from_the_summary(string raw, string expected) =>
+        Assert.Equal(expected, TriageAgent.Sanitize(new TriageResult("QUEJA-SERVICIO", "Low", raw, 0.8, [])).Summary);
+
+    [Fact]
+    public void Long_summary_is_cut_to_a_maximum_length()
+    {
+        var raw = new TriageResult("QUEJA-SERVICIO", "Low", string.Join(' ', Enumerable.Repeat("word", 200)), 0.8, []);
+
+        var summary = TriageAgent.Sanitize(raw).Summary;
+
+        Assert.InRange(summary.Length, 1, TriageAgent.MaxSummaryLength);
+        Assert.EndsWith("word…", summary, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Unknown_priority_defaults_to_normal() =>
         Assert.Equal("Normal", TriageAgent.Sanitize(new TriageResult("QUEJA-SERVICIO", "SuperUrgent!!", "x", 0.8, [])).Priority);

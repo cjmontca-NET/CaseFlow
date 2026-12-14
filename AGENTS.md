@@ -11,7 +11,7 @@ on top of .NET microservices, Dapr, Azure messaging and Cosmos DB.
 
 - The audience is **recruiters and technical interviewers**. Code must be clean, idiomatic, and easy to explain in a 30-minute walkthrough.
 - **Never** reference real clients, former employers, internal project names or real systems. The domain is a generic Spanish public administration.
-- Code, comments, commits and docs are in **English**. Domain sample data, and the agent's `Summary` output, may be in Spanish.
+- Code, comments, commits and docs are in **English**. Citizen requests in sample data may be in Spanish; the agent's `Summary` is always in English.
 
 ## Domain
 
@@ -78,7 +78,7 @@ Prerequisites: .NET 10 SDK, Docker, Dapr CLI with `dapr init` run (without sudo)
 ```bash
 dotnet run --project src/CaseFlow.AppHost   # Aspire dashboard URL is printed in the console
 dotnet build                                # must stay at 0 warnings
-dotnet test                                 # 24 tests, all green
+dotnet test                                 # 28 tests, all green
 ```
 
 On first run, the Ollama image and model download take several minutes; `triage-api` waits for the model.
@@ -87,9 +87,9 @@ Cases API Scalar UI: `http://localhost:<port>/scalar` (port shown in the dashboa
 ## Current status
 
 - ✅ Skeleton done: domain, use cases, Dapr adapters, Cases + Triage APIs, agent with tools + structured output + guardrails, Aspire host, OpenTelemetry, CI (GitHub Actions), README, architecture doc, ADR 0001 (Dapr) and ADR 0002 (Agent Framework + HITL), ADR 0003 (multi-step triage), roadmap.
-- ✅ Builds with 0 warnings; 24 unit tests pass.
-- ✅ End-to-end run with Dapr + Ollama (`qwen2.5:3b`, CPU, 1.5 to 4 min per case): 4/4 sample requests got the right procedure, 3/4 the right missing information.
-- ⚠️ Summaries are often long or poorly worded.
+- ✅ Builds with 0 warnings; 28 unit tests pass.
+- ✅ End-to-end run with Dapr + Ollama (`qwen2.5:3b`, CPU, about 1 to 2 min per case): 4/4 sample requests got the right procedure, 3/4 the right missing information.
+- ✅ Summaries are one English sentence, written from the request alone, without identity numbers or emails.
 
 ## Next steps (suggested order, one PR each)
 

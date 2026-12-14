@@ -26,7 +26,8 @@ public sealed class TriageAgentToolCallingTests
             {
                 1 => new(ChatRole.Assistant, [new FunctionCallContent("call-1", nameof(ProcedureCatalog.ListProcedures))]),
                 2 => new(ChatRole.Assistant, "It is a registration in the municipal census."),
-                3 => new(ChatRole.Assistant, JsonSerializer.Serialize(new TriageClassification("PADRON-ALTA", "Normal", "Alta", 0.9))),
+                3 => new(ChatRole.Assistant, JsonSerializer.Serialize(new TriageClassification("PADRON-ALTA", "Normal", 0.9))),
+                4 => new(ChatRole.Assistant, "The citizen asks to register in the census. They moved recently."),
                 _ => new(ChatRole.Assistant, JsonSerializer.Serialize(new RequirementReport(
                 [
                     new("full address", "calle Real 10"),
@@ -55,7 +56,10 @@ public sealed class TriageAgentToolCallingTests
         var result = await agent.TriageAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Equal("PADRON-ALTA", result.ProcedureCode);
-        Assert.Equal(4, chat.Calls.Count);
+        Assert.Equal(5, chat.Calls.Count);
+        Assert.Equal("The citizen asks to register in the census.", result.Summary);
+        Assert.Null(chat.Calls[3].Options?.ResponseFormat);
+        Assert.DoesNotContain(chat.Calls[3].Messages.SelectMany(m => m.Contents), c => c is FunctionResultContent);
         Assert.Equal(["identity document", "date of arrival"], result.MissingInformation);
 
         Assert.All(chat.Calls.Take(2), call => Assert.Null(call.Options?.ResponseFormat));
