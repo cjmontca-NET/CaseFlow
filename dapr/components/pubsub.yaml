@@ -12,3 +12,8 @@ spec:
       value: localhost:6379
     - name: redisPassword
       value: ""
+    # LLM triage is slow (several model calls, about 2 min on CPU): do not redeliver a message that is still being processed.
+    - name: processingTimeout
+      value: "6m"
+    - name: redeliverInterval
+      value: "1m"

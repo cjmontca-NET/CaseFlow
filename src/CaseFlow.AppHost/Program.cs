@@ -7,7 +7,7 @@ var builder = DistributedApplication.CreateBuilder(args);
 var daprOptions = new DaprSidecarOptions { ResourcesPaths = [Path.Combine("..", "..", "dapr", "components")] };
 
 // Local LLM: Ollama container + a small model that supports tool calling.
-var model = builder.Configuration["Ollama:Model"] ?? "qwen3:4b";
+var model = builder.Configuration["Ollama:Model"] ?? "qwen2.5:3b";
 var ollama = builder.AddOllama("ollama")
     .WithDataVolume()
     .WithOpenWebUI();

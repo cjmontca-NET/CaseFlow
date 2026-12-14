@@ -1,4 +1,5 @@
 using CaseFlow.Contracts;
+using CaseFlow.Triage.Api;
 using CaseFlow.Triage.Api.Agents;
 using Dapr;
 using Dapr.Client;
@@ -14,6 +15,7 @@ builder.Services.AddDaprClient();
 // Local LLM through Ollama (connection injected by Aspire). Swap for Azure OpenAI / OpenAI
 // by registering a different IChatClient: the agent code does not change.
 builder.AddOllamaApiClient("chat-model").AddChatClient();
+builder.Services.AddLlmHttpTimeouts();
 
 builder.Services.AddSingleton<ProcedureCatalog>();
 builder.Services.AddSingleton<ITriageAgent, TriageAgent>();

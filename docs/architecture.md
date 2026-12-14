@@ -17,7 +17,7 @@ flowchart LR
 ## Flow
 
 1. A citizen submits a request. `Cases API` validates it in the domain (`Case.Submit`), stores it through the Dapr state store and publishes `CaseSubmittedIntegrationEvent`.
-2. `Triage API` receives the event, runs the **TriageAgent**: the LLM must call `ListProcedures` / `GetProcedureRequirements` (function calling) and return a typed `TriageResult` (structured output).
+2. `Triage API` receives the event, runs the **TriageAgent**: the LLM calls `ListProcedures` / `GetProcedureRequirements` (function calling), then a second, tool-less call returns a typed `TriageResult` (structured output, [ADR 0003](adr/0003-two-step-triage.md)).
 3. Guardrails in `TriageAgent.Sanitize` reject hallucinated procedure codes, clamp confidence and normalise priority.
 4. `Cases API` consumes `CaseTriagedIntegrationEvent` **idempotently**. The domain decides: accepted automatically only if confidence ≥ threshold **and** no information is missing; otherwise `PendingHumanReview`.
 5. A civil servant completes the review (`/review`) → `Triaged`.

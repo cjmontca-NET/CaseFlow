@@ -1,5 +1,5 @@
 ### Submit a request (Cases API — port shown in the Aspire dashboard)
-@cases = http://localhost:5080
+@cases = http://localhost:5214
 
 POST {{cases}}/api/cases
 Content-Type: application/json

@@ -52,7 +52,7 @@ Dependency rule: Domain ← Application ← Infrastructure ← Api. The Domain h
 - **Central Package Management**: all versions live in `Directory.Packages.props`; csproj files have `PackageReference` without versions.
 - **Aspire 17**: AppHost uses `Microsoft.NET.Sdk` + `Aspire.Hosting.AppHost` + `Aspire.Hosting.Dotnet`, and services are added with `builder.AddDotnetProject("name", "relative/path")`. Do **not** go back to `Aspire.AppHost.Sdk` / `AddProject<Projects.X>()` (obsolete, warning ASPIRE012).
 - **Dapr**: `CommunityToolkit.Aspire.Hosting.Dapr` 13.0.0 (latest stable; works with Aspire 17). Components in `dapr/components` (pubsub + statestore on the Redis created by `dapr init`). The state store is scoped to `cases-api`.
-- **AI**: `Microsoft.Agents.AI` 1.x on `Microsoft.Extensions.AI.IChatClient`. Ollama through `CommunityToolkit.Aspire.Hosting.Ollama` / `CommunityToolkit.Aspire.OllamaSharp` (connection name `chat-model`). Default model `qwen3:4b`, overridable with `--Ollama:Model=...`. Models must support tool calling.
+- **AI**: `Microsoft.Agents.AI` 1.x on `Microsoft.Extensions.AI.IChatClient`. Ollama through `CommunityToolkit.Aspire.Hosting.Ollama` / `CommunityToolkit.Aspire.OllamaSharp` (connection name `chat-model`). Default model `qwen2.5:3b`, overridable with `--Ollama:Model=...`. Models must support tool calling.
 - **Tests**: xUnit v3 on **Microsoft Testing Platform**, enabled in `global.json` (`"test": { "runner": "Microsoft.Testing.Platform" }`). The VSTest runner fails on the .NET 10 SDK. Test projects have `OutputType=Exe` and a global `using Xunit`.
 - **Build**: `TreatWarningsAsErrors=true` and `AnalysisLevel=latest-recommended` in `Directory.Build.props`. A curated `NoWarn` list there silences noisy analyzers and the experimental AI diagnostics. Add to it only with a reason.
 
@@ -77,7 +77,7 @@ Prerequisites: .NET 10 SDK, Docker, Dapr CLI with `dapr init` run (without sudo)
 ```bash
 dotnet run --project src/CaseFlow.AppHost   # Aspire dashboard URL is printed in the console
 dotnet build                                # must stay at 0 warnings
-dotnet test                                 # 17 tests, all green
+dotnet test                                 # 19 tests, all green
 ```
 
 On first run, the Ollama image and model download take several minutes; `triage-api` waits for the model.
@@ -85,9 +85,10 @@ Cases API Scalar UI: `http://localhost:<port>/scalar` (port shown in the dashboa
 
 ## Current status
 
-- ✅ Skeleton done: domain, use cases, Dapr adapters, Cases + Triage APIs, agent with tools + structured output + guardrails, Aspire host, OpenTelemetry, CI (GitHub Actions), README, architecture doc, ADR 0001 (Dapr) and ADR 0002 (Agent Framework + HITL), roadmap.
-- ✅ Builds with 0 warnings; 17 unit tests pass.
-- ⏳ End-to-end run with Dapr + Ollama on the developer's Linux machine (Acer Nitro, NVIDIA GPU) in progress.
+- ✅ Skeleton done: domain, use cases, Dapr adapters, Cases + Triage APIs, agent with tools + structured output + guardrails, Aspire host, OpenTelemetry, CI (GitHub Actions), README, architecture doc, ADR 0001 (Dapr) and ADR 0002 (Agent Framework + HITL), ADR 0003 (two-step triage), roadmap.
+- ✅ Builds with 0 warnings; 19 unit tests pass.
+- ✅ End-to-end run with Dapr + Ollama (`qwen2.5:3b`, CPU, ~2 min per case): 3/3 sample requests got the right procedure.
+- ⚠️ The model's list of missing information is unreliable; one case was auto-accepted without the identity document.
 
 ## Next steps (suggested order, one PR each)
 

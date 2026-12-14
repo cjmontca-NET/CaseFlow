@@ -32,7 +32,7 @@ dotnet run --project src/CaseFlow.AppHost
 ```
 
 The Aspire dashboard opens with every service, its Dapr sidecar and an Ollama container.
-The first run downloads the model (`qwen3:4b` by default, ~2.5 GB). To use another model that supports tool calling:
+The first run downloads the model (`qwen2.5:3b` by default, ~1.9 GB). On CPU, expect a couple of minutes per triage. To use another model that supports tool calling:
 
 ```bash
 dotnet run --project src/CaseFlow.AppHost -- --Ollama:Model=llama3.2
