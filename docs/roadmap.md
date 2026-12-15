@@ -3,7 +3,7 @@
 Each item is a self-contained PR, so the commit history tells the story.
 
 - [ ] **Transactional outbox** for `case-submitted` (Dapr state transactions with outbox).
-- [ ] **Multi-agent workflow** (Agent Framework Workflows): classifier → document extractor → reviewer agent.
+- [x] **Multi-agent workflow** (Agent Framework Workflows): screen → classify → extract → second reviewer → decide ([ADR 0007](adr/0007-multi-agent-triage-workflow.md)).
 - [ ] **MCP server** in .NET exposing the procedure catalogue so any agent/IDE can use it.
 - [x] **Evaluation suite** with `Microsoft.Extensions.AI.Evaluation` over a dataset of real-looking requests.
 - [ ] **AuthN/AuthZ**: OAuth2/OIDC with Keycloak locally / Entra ID in Azure; roles citizen vs civil servant.

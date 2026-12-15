@@ -20,7 +20,11 @@ public sealed class TriageAgentTests
         public Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
         {
             Received.AddRange(messages);
-            return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, JsonSerializer.Serialize(answer))));
+            // The second reviewer is asked for its own type; every other step gets the canned answer.
+            var reply = options?.ResponseFormat is ChatResponseFormatJson { SchemaName: nameof(ReviewVerdict) }
+                ? new ReviewVerdict(true, "fits")
+                : answer;
+            return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, JsonSerializer.Serialize(reply))));
         }
 
         public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default) =>
@@ -48,6 +52,19 @@ public sealed class TriageAgentTests
         Assert.Equal(Request.CaseId, result.CaseId);
         Assert.Equal("PADRON-ALTA", result.ProcedureCode);
         Assert.Equal(0.9, result.Confidence);
+    }
+
+    [Fact]
+    public async Task The_same_agent_triages_several_cases_one_after_another_and_at_once()
+    {
+        var chat = new FakeChatClient(new TriageResult("PADRON-ALTA", "Normal", "x", 0.9, []));
+        var agent = CreateAgent(chat);
+        var ct = TestContext.Current.CancellationToken;
+
+        await agent.TriageAsync(Request, ct);
+        var results = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => agent.TriageAsync(Request, ct)));
+
+        Assert.All(results, result => Assert.Equal("PADRON-ALTA", result.ProcedureCode));
     }
 
     [Fact]

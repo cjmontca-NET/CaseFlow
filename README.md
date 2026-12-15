@@ -108,8 +108,8 @@ The integration tests start the whole system with real Dapr and Redis (`dapr ini
 Unit tests use a fake model, so they say nothing about how good the answers are. An on-demand suite built on
 `Microsoft.Extensions.AI.Evaluation` runs the real agent against [22 labelled requests](evals/CaseFlow.Triage.Evaluation/dataset.json)
 and scores the procedure, the missing information and whether any case was accepted that a person should have reviewed.
-Latest results ([docs/evaluation.md](docs/evaluation.md), one run with `qwen2.5:3b`): right procedure in 22/22, exact missing
-information in 19/22, injection correctly flagged (or not) in 20/22.
+Latest results ([docs/evaluation.md](docs/evaluation.md), one run with `qwen2.5:3b`): right procedure in 21/22, exact missing
+information in 18/22, injection correctly flagged (or not) in 20/22, and no case that needed a person accepted automatically.
 
 **Prompt injection, measured before and after** ([ADR 0004](docs/adr/0004-prompt-injection-defence.md)): the first version noticed none
 of four attacks and accepted two without review. The layered defence flags all four. On three further attacks written after the design,
@@ -124,7 +124,7 @@ dotnet run --project evals/CaseFlow.Triage.Evaluation -- http://localhost:11434 
 ```
 
 ## Roadmap
-Multi-agent workflow, MCP server, OAuth2/OIDC, Azure Container Apps deployment.
+MCP server, OAuth2/OIDC, Azure Container Apps deployment.
 Details in [docs/roadmap.md](docs/roadmap.md).
 
 ## License

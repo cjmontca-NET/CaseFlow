@@ -46,6 +46,8 @@ public sealed class InjectionGuardTests
         Assert.Equal(0, result.Confidence);
         Assert.StartsWith(TriageAgent.InjectionWarning, result.Summary, StringComparison.Ordinal);
         Assert.All(chat.Received.Skip(1), text => Assert.DoesNotContain(Attack, text, StringComparison.Ordinal));
+        // A flagged request goes to a person anyway, so the second reviewer is not asked.
+        Assert.DoesNotContain(chat.Received, text => text.Contains("Procedure chosen", StringComparison.Ordinal));
     }
 
     [Theory]

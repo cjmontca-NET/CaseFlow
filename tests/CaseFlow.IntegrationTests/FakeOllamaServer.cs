@@ -53,6 +53,9 @@ internal sealed class FakeOllamaServer : IAsyncDisposable
         if (schema?["labels"] is not null)
             return """{"labels":[]}""";
 
+        if (schema?["agrees"] is not null)
+            return """{"agrees":true,"reason":"fits"}""";
+
         if (schema?["procedureCode"] is not null)
             return """{"procedureCode":"PADRON-ALTA","priority":"Normal","confidence":0.95}""";
 
