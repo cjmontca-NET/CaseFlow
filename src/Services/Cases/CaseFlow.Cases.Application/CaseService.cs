@@ -35,6 +35,15 @@ public sealed partial class CaseService(
     public async Task<CaseSnapshot?> GetAsync(Guid id, CancellationToken ct) =>
         (await repository.GetAsync(id, ct))?.ToSnapshot();
 
+    /// <summary>Cases newest first, optionally only those in one status.</summary>
+    public async Task<IReadOnlyList<CaseSnapshot>> ListAsync(CaseStatus? status, CancellationToken ct) =>
+    [
+        .. (await repository.ListAsync(ct))
+            .Where(c => status is null || c.Status == status)
+            .OrderByDescending(c => c.SubmittedAt)
+            .Select(c => c.ToSnapshot())
+    ];
+
     /// <summary>Handles the integration event published by the Triage service. Idempotent.</summary>
     public async Task HandleTriagedAsync(CaseTriagedIntegrationEvent evt, CancellationToken ct)
     {

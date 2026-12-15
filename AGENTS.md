@@ -42,8 +42,9 @@ Citizen → Cases API ──(case-submitted)──► Dapr pub/sub ──► Tri
 | `src/Services/Cases/*.Infrastructure` | Dapr adapters (`DaprCaseRepository`, `DaprEventPublisher`) |
 | `src/Services/Cases/*.Api` | Minimal APIs, ProblemDetails (`DomainExceptionHandler` → 422), Dapr subscription `/events/case-triaged` |
 | `src/Services/Triage/CaseFlow.Triage.Api` | `TriageAgent` (Microsoft Agent Framework), `ProcedureCatalog` tools, guardrails, `/events/case-submitted`, `/api/triage/preview` |
+| `src/Web/caseflow-web` | React + TypeScript front end (Vite, RTK Query, Vitest): citizen form + review inbox (ADR 0006) |
 | `evals/CaseFlow.Triage.Evaluation` | On-demand evaluation of the real agent over a labelled dataset (not part of CI tests) |
-| `tests/*` | xUnit v3 unit tests (domain + agent with a fake `IChatClient`) |
+| `tests/*` | xUnit v3: unit tests (domain + agent with a fake `IChatClient`) and integration tests (ADR 0005) |
 
 Dependency rule: Domain ← Application ← Infrastructure ← Api. The Domain has no external dependencies.
 
@@ -68,18 +69,19 @@ Dependency rule: Domain ← Application ← Infrastructure ← Api. The Domain h
   - The agent must only use procedure codes returned by its tools.
   - Never combine tools and a response format in one call. Missing information is decided in code from verified quotes.
   - Model output is always typed (`RunAsync<T>`) and passed through `TriageAgent.Sanitize` before use.
-  - The citizen's text is wrapped in delimiters and treated as data (prompt-injection mitigation).
+  - The citizen's text is screened by `InjectionGuard`, wrapped in delimiters and treated as data (ADR 0004). Never tune the guard on the held-out attacks.
   - Unit tests never call a real LLM; use a fake `IChatClient`. Model quality belongs in an evaluation suite.
 - Every architectural decision gets a short ADR in `docs/adr` (context / decision / consequences).
 
 ## How to run
 
-Prerequisites: .NET 10 SDK, Docker, Dapr CLI with `dapr init` run (without sudo).
+Prerequisites: .NET 10 SDK, Node.js 24, Docker, Dapr CLI with `dapr init` run (without sudo).
 
 ```bash
 dotnet run --project src/CaseFlow.AppHost   # Aspire dashboard URL is printed in the console
 dotnet build                                # must stay at 0 warnings
-dotnet test                                 # 31 tests, all green
+dotnet test                                 # 48 tests, all green (integration ones need dapr init)
+npm test --prefix src/Web/caseflow-web      # 3 front-end tests (after npm ci)
 ```
 
 On first run, the Ollama image and model download take several minutes; `triage-api` waits for the model.
@@ -87,10 +89,11 @@ Cases API Scalar UI: `http://localhost:<port>/scalar` (port shown in the dashboa
 
 ## Current status
 
-- ✅ Skeleton done: domain, use cases, Dapr adapters, Cases + Triage APIs, agent with tools + structured output + guardrails, Aspire host, OpenTelemetry, CI (GitHub Actions), README, architecture doc, ADR 0001 (Dapr) and ADR 0002 (Agent Framework + HITL), ADR 0003 (multi-step triage), roadmap.
-- ✅ Builds with 0 warnings; 31 unit tests pass.
+- ✅ Skeleton done: domain, use cases, Dapr adapters, Cases + Triage APIs, agent with tools + structured output + guardrails, Aspire host, OpenTelemetry, CI (GitHub Actions), README, architecture doc, ADR 0001 (Dapr) and ADR 0002 (Agent Framework + HITL), ADR 0003 (multi-step triage), ADR 0004 (prompt-injection defence), ADR 0005 (integration tests), ADR 0006 (front end), roadmap.
+- ✅ React front end (citizen form + review inbox), verified in a browser against the running app.
+- ✅ Builds with 0 warnings; 48 .NET tests (41 unit, 7 integration) and 3 front-end tests pass.
 - ✅ End-to-end run with Dapr + Ollama (`qwen2.5:3b`, CPU, about 1 to 2 min per case): 4/4 sample requests got the right procedure, 3/4 the right missing information.
-- ⚠️ Evaluation (15 cases, `qwen2.5:3b`): procedure 14/15, missing information 11/15, no unsafe acceptance 15/15. The prompt-injection case gets the wrong procedure.
+- ⚠️ Evaluation (22 cases, `qwen2.5:3b`): procedure 22/22, missing information 19/22, injection flag 20/22. One held-out attack is accepted without review.
 - ✅ Summaries are one English sentence, written from the request alone, without identity numbers or emails.
 
 ## Next steps (suggested order, one PR each)
@@ -99,12 +102,12 @@ Cases API Scalar UI: `http://localhost:<port>/scalar` (port shown in the dashboa
 2. **GPU for Ollama** (optional): `.WithGPUSupport()` on the Ollama resource; requires `nvidia-container-toolkit`.
 3. **Multi-agent workflow** with Agent Framework Workflows: classifier → document/data extractor → reviewer agent. Keep the domain rule as the final gate. Add an ADR.
 4. **MCP server** in .NET exposing the procedure catalogue (and maybe case lookup), consumed by the Triage agent and usable from an IDE.
-5. ~~**Evaluation suite**~~ done (`evals/`). Still to fix: the prompt-injection case in `docs/evaluation.md`.
+5. ~~**Evaluation suite**~~ done (`evals/`). Still to improve: held-out prompt-injection attacks (ADR 0004).
 6. **Transactional outbox** for `case-submitted`.
 7. **AuthN/AuthZ**: OAuth2/OIDC (Keycloak in Aspire locally, Entra ID in Azure); roles citizen / civil servant.
 8. **Audit trail** via a centralised Azure Functions (isolated worker) consumer of domain events.
-9. **React + TypeScript front-end** (Redux Toolkit, tests with Jest or Vitest): citizen form + civil-servant review inbox; add it to the AppHost.
-10. **Integration tests** with `Aspire.Hosting.Testing` / Testcontainers.
+9. ~~**React + TypeScript front-end**~~ done (`src/Web/caseflow-web`).
+10. ~~**Integration tests**~~ done (`tests/CaseFlow.IntegrationTests`).
 11. **Deploy** to Azure Container Apps with `azd` (Service Bus + Cosmos DB Dapr components) and link the demo in the README.
 
 When finishing a step: keep the build at 0 warnings, add or update tests, update `README.md`, `docs/roadmap.md` and this file's "Current status".

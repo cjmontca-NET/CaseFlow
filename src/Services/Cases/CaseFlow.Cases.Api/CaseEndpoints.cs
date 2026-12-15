@@ -1,4 +1,5 @@
 using CaseFlow.Cases.Application;
+using CaseFlow.Cases.Domain.Cases;
 using CaseFlow.Contracts;
 using Dapr;
 
@@ -16,6 +17,10 @@ public static class CaseEndpoints
                 return TypedResults.Created($"/api/cases/{created.Id}", created);
             })
             .WithSummary("Submit a new citizen request");
+
+        cases.MapGet("/", async (CaseStatus? status, CaseService service, CancellationToken ct) =>
+                TypedResults.Ok(await service.ListAsync(status, ct)))
+            .WithSummary("List cases, newest first, optionally filtered by status");
 
         cases.MapGet("/{id:guid}", async (Guid id, CaseService service, CancellationToken ct) =>
                 await service.GetAsync(id, ct) is { } c ? Results.Ok(c) : Results.NotFound())

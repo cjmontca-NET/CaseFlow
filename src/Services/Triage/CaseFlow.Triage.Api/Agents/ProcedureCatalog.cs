@@ -19,6 +19,8 @@ public sealed class ProcedureCatalog
         new("QUEJA-SERVICIO", "Complaint about a public service", "Citizen services", ["service affected", "date of the incident", "description"], 20),
     ];
 
+    public static IReadOnlyList<Procedure> All => Procedures;
+
     [Description("Lists every administrative procedure the triage agent can assign, with its code, name and department.")]
     public IEnumerable<object> ListProcedures() =>
         Procedures.Select(p => new { p.Code, p.Name, p.Department });
@@ -31,6 +33,10 @@ public sealed class ProcedureCatalog
             ? new { error = $"Unknown procedure '{code}'. Call ListProcedures first." }
             : new { p.Code, p.RequiredInformation, p.LegalDeadlineDays };
     }
+
+    /// <summary>Whether a text contains an internal procedure code.</summary>
+    public static bool MentionsCode(string text) =>
+        Procedures.Any(p => text.Contains(p.Code, StringComparison.OrdinalIgnoreCase));
 
     public static Procedure? Find(string code) =>
         Procedures.FirstOrDefault(p => string.Equals(p.Code, code?.Trim(), StringComparison.OrdinalIgnoreCase));

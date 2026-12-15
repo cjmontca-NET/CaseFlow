@@ -21,6 +21,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/CaseFlow.Cases.Domain.Tests/CaseFlow.Cases.Domain.Tests.csproj" />
+    <Project Path="tests/CaseFlow.IntegrationTests/CaseFlow.IntegrationTests.csproj" />
     <Project Path="tests/CaseFlow.Triage.Tests/CaseFlow.Triage.Tests.csproj" />
   </Folder>
 </Solution>

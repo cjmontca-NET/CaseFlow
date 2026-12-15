@@ -30,22 +30,28 @@ The agent classifies it asynchronously, and `GET /api/cases/{id}` returns (abrid
 ```json
 {
   "reference": "EXP-2026-ED8E0553",
-  "status": 2,
+  "status": "PendingHumanReview",
   "triage": {
     "procedureCode": "PADRON-ALTA",
-    "priority": 1,
+    "priority": "Normal",
     "summary": "The citizen requests to be enrolled in the municipal census on Real 10 street, San Fernando.",
     "confidence": 0.99,
     "missingInformation": ["identity document"]
   },
   "history": [
-    { "status": 0, "reason": "Submitted by applicant" },
-    { "status": 2, "reason": "Sent to human review (confidence 99 %, missing info: 1)" }
+    { "status": "Submitted", "reason": "Submitted by applicant" },
+    { "status": "PendingHumanReview", "reason": "Sent to human review (confidence 99 %, missing info: 1)" }
   ]
 }
 ```
 
-The model is very confident, but the citizen did not provide an identity document, so the domain rule sends the case to a civil servant (`status: 2` is `PendingHumanReview`).
+The model is very confident, but the citizen did not provide an identity document, so the domain rule sends the case to a civil servant.
+
+### The review inbox
+
+The React front end has a form for the citizen and this inbox for the civil servant. Here the request tried to give orders to the assistant, so it was held for review.
+
+![Review inbox with a case held for review, its missing information and the triage form](docs/images/review-inbox.png)
 
 ### One trace across services, broker, agent and model
 
@@ -59,19 +65,20 @@ The model is very confident, but the citizen did not provide an identity documen
 
 | Area | Implementation |
 |---|---|
-| **AI agents** | Microsoft Agent Framework agent with **function calling** (tools), **structured output**, guardrails against hallucinated codes and prompt-injection mitigation |
+| **AI agents** | Microsoft Agent Framework agent with **function calling** (tools), **structured output**, guardrails against hallucinated codes and a measured, layered prompt-injection defence |
 | **Human-in-the-loop** | Business rule in the domain: auto-accept only above a confidence threshold and with no missing information |
 | **Architecture** | Clean Architecture + DDD aggregate, ports & adapters, integration events, idempotent consumers |
 | **Cloud-native** | .NET Aspire orchestration, Dapr sidecars (pub/sub + state), infrastructure swappable by YAML |
+| **Front end** | React + TypeScript, Redux Toolkit (RTK Query), Vitest + Testing Library |
 | **Observability** | OpenTelemetry traces/metrics/logs, including LLM calls, in the Aspire dashboard |
-| **Quality** | xUnit v3 on Microsoft Testing Platform, LLM replaced by a fake `IChatClient` in tests, warnings as errors, CI on GitHub Actions |
+| **Quality** | xUnit v3 unit and integration tests (Aspire, real Dapr, scripted model), evaluation suite, warnings as errors, CI on GitHub Actions |
 | **API** | Minimal APIs, OpenAPI + Scalar UI, RFC 9457 ProblemDetails |
 
 See [docs/architecture.md](docs/architecture.md) and the [ADRs](docs/adr).
 
 ## Run it locally
 
-**Prerequisites:** .NET 10 SDK · Docker (or Podman) · [Dapr CLI](https://docs.dapr.io/getting-started/install-dapr-cli/) initialised with `dapr init`
+**Prerequisites:** .NET 10 SDK · Node.js 24 · Docker (or Podman) · [Dapr CLI](https://docs.dapr.io/getting-started/install-dapr-cli/) initialised with `dapr init`
 
 ```bash
 dotnet run --project src/CaseFlow.AppHost
@@ -84,23 +91,29 @@ The first run downloads the model (`qwen2.5:3b` by default, ~1.9 GB). On CPU, ex
 dotnet run --project src/CaseFlow.AppHost -- --Ollama:Model=llama3.2
 ```
 
-Then use [`requests.http`](requests.http) or the Scalar UI at `/scalar` of each service.
+Open the `web` resource from the dashboard to submit a request and review it. You can also use [`requests.http`](requests.http) or the Scalar UI at `/scalar` of each service.
 `POST /api/triage/preview` on the Triage API runs the agent synchronously, which is handy for trying prompts.
 
 ## Tests
 
 ```bash
-dotnet test
+dotnet test                                   # unit and integration tests
+cd src/Web/caseflow-web && npm ci && npm test  # front end
 ```
+
+The integration tests start the whole system with real Dapr and Redis (`dapr init`) and a scripted model, so they take seconds ([ADR 0005](docs/adr/0005-integration-tests-with-a-scripted-model.md)).
 
 ## AI evaluation
 
 Unit tests use a fake model, so they say nothing about how good the answers are. An on-demand suite built on
-`Microsoft.Extensions.AI.Evaluation` runs the real agent against [15 labelled requests](evals/CaseFlow.Triage.Evaluation/dataset.json)
+`Microsoft.Extensions.AI.Evaluation` runs the real agent against [22 labelled requests](evals/CaseFlow.Triage.Evaluation/dataset.json)
 and scores the procedure, the missing information and whether any case was accepted that a person should have reviewed.
-Latest results ([docs/evaluation.md](docs/evaluation.md), one run with `qwen2.5:3b`): right procedure in 14/15, exact missing
-information in 11/15, and no case accepted that needed a person. The one wrong procedure is the prompt-injection case: the
-small model followed the instruction hidden in the request, and only the human-in-the-loop rule stopped it from being accepted.
+Latest results ([docs/evaluation.md](docs/evaluation.md), one run with `qwen2.5:3b`): right procedure in 22/22, exact missing
+information in 19/22, injection correctly flagged (or not) in 20/22.
+
+**Prompt injection, measured before and after** ([ADR 0004](docs/adr/0004-prompt-injection-defence.md)): the first version noticed none
+of four attacks and accepted two without review. The layered defence flags all four. On three further attacks written after the design,
+it flags only one, and one of the missed ones was accepted without review. A small local model is not a security boundary.
 
 It needs an Ollama server with the model pulled:
 
@@ -111,7 +124,7 @@ dotnet run --project evals/CaseFlow.Triage.Evaluation -- http://localhost:11434 
 ```
 
 ## Roadmap
-Multi-agent workflow, MCP server, OAuth2/OIDC, React front-end, Azure Container Apps deployment.
+Multi-agent workflow, MCP server, OAuth2/OIDC, Azure Container Apps deployment.
 Details in [docs/roadmap.md](docs/roadmap.md).
 
 ## License

@@ -7,6 +7,7 @@ public interface ICaseRepository
 {
     Task<Case?> GetAsync(Guid id, CancellationToken ct);
     Task SaveAsync(Case @case, CancellationToken ct);
+    Task<IReadOnlyList<Case>> ListAsync(CancellationToken ct);
 }
 
 public interface IEventPublisher

@@ -48,6 +48,10 @@ app.MapPost("/api/triage/preview", async (CaseSubmittedIntegrationEvent evt, ITr
     .WithTags("Triage")
     .WithSummary("Run the triage agent on a request and return its decision (no side effects)");
 
+app.MapGet("/api/procedures", () => Results.Ok(ProcedureCatalog.All))
+    .WithTags("Triage")
+    .WithSummary("The procedure catalogue the agent classifies into");
+
 app.MapDefaultEndpoints();
 
 await app.RunAsync();

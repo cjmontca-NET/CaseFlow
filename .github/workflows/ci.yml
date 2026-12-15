@@ -13,9 +13,31 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
+      # The integration tests run the real services with Dapr and Redis.
+      - uses: dapr/setup-dapr@v2
+      - name: Initialise Dapr
+        run: dapr init
       - name: Restore
         run: dotnet restore
       - name: Build (warnings as errors)
         run: dotnet build --no-restore -c Release
       - name: Test
         run: dotnet test --no-build -c Release
+        env:
+          CASEFLOW_REQUIRE_INTEGRATION: "1"
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/Web/caseflow-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: src/Web/caseflow-web/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build

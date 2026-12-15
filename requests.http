@@ -14,6 +14,9 @@ Content-Type: application/json
 ### Get the case (status should move to Triaged or PendingHumanReview within seconds)
 GET {{cases}}/api/cases/{{id}}
 
+### Cases waiting for review
+GET {{cases}}/api/cases?status=PendingHumanReview
+
 ### Human-in-the-loop review
 POST {{cases}}/api/cases/{{id}}/review
 Content-Type: application/json

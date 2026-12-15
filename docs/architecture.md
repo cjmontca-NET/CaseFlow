@@ -2,7 +2,7 @@
 
 ```mermaid
 flowchart LR
-    citizen([Citizen / front-end]) -->|POST /api/cases| cases[Cases API<br/>Clean Architecture]
+    citizen([Citizen<br/>React front end]) -->|POST /api/cases| cases[Cases API<br/>Clean Architecture]
     cases -->|state| state[(Dapr state store<br/>Redis · Cosmos DB)]
     cases -- case-submitted --> bus{{Dapr pub/sub<br/>Redis · Azure Service Bus}}
     bus --> triage[Triage API<br/>Microsoft Agent Framework]
@@ -10,14 +10,14 @@ flowchart LR
     triage -->|IChatClient| llm[(LLM<br/>Ollama · Azure OpenAI)]
     triage -- case-triaged --> bus
     bus --> cases
-    reviewer([Civil servant]) -->|POST /review| cases
+    reviewer([Civil servant<br/>review inbox]) -->|GET /api/cases · POST /review| cases
     aspire[.NET Aspire AppHost<br/>dashboard + OpenTelemetry] -.orchestrates.-> cases & triage & llm
 ```
 
 ## Flow
 
 1. A citizen submits a request. `Cases API` validates it in the domain (`Case.Submit`), stores it through the Dapr state store and publishes `CaseSubmittedIntegrationEvent`.
-2. `Triage API` receives the event, runs the **TriageAgent**: the LLM calls `ListProcedures` / `GetProcedureRequirements` (function calling), then tool-less calls return a typed classification, summarise the request in English and quote the evidence for each requirement; code decides what is missing ([ADR 0003](adr/0003-two-step-triage.md)).
+2. `Triage API` receives the event and runs the **TriageAgent**, which first removes text that tries to steer it ([ADR 0004](adr/0004-prompt-injection-defence.md)): the LLM calls `ListProcedures` / `GetProcedureRequirements` (function calling), then tool-less calls return a typed classification, summarise the request in English and quote the evidence for each requirement; code decides what is missing ([ADR 0003](adr/0003-two-step-triage.md)).
 3. Guardrails in `TriageAgent.Sanitize` reject hallucinated procedure codes, clamp confidence and normalise priority.
 4. `Cases API` consumes `CaseTriagedIntegrationEvent` **idempotently**. The domain decides: accepted automatically only if confidence ≥ threshold **and** no information is missing; otherwise `PendingHumanReview`.
 5. A civil servant completes the review (`/review`) → `Triaged`.
@@ -33,4 +33,5 @@ flowchart LR
 | `Cases.Application` | Use cases (`CaseService`), ports (`ICaseRepository`, `IEventPublisher`) |
 | `Cases.Infrastructure` | Dapr adapters for state and pub/sub |
 | `Cases.Api` | Minimal APIs, ProblemDetails, Dapr subscriptions |
-| `Triage.Api` | AI agent, tools, guardrails |
+| `Triage.Api` | AI agent, tools, guardrails, procedure catalogue |
+| `Web/caseflow-web` | React front end: citizen form and review inbox ([ADR 0006](adr/0006-react-front-end-and-case-index.md)) |

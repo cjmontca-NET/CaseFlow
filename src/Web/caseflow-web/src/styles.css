@@ -1,0 +1,85 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  --line: color-mix(in srgb, currentColor 20%, transparent);
+}
+
+body {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+header,
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  padding: 0.4rem 0.6rem;
+}
+
+button[aria-pressed='true'] {
+  outline: 2px solid Highlight;
+}
+
+.card {
+  display: grid;
+  gap: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+
+label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+blockquote {
+  margin: 0;
+  padding-left: 1rem;
+  border-left: 3px solid var(--line);
+  white-space: pre-wrap;
+}
+
+.inbox {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  align-items: start;
+}
+
+.inbox > ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.inbox > ul button {
+  width: 100%;
+  text-align: left;
+  margin-bottom: 0.5rem;
+}
+
+.inbox > ul span {
+  float: right;
+}
+
+.status {
+  font-weight: 600;
+}
+
+[role='alert'] {
+  color: #c62828;
+}
