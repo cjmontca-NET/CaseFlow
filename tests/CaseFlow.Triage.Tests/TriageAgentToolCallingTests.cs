@@ -22,8 +22,9 @@ public sealed class TriageAgentToolCallingTests
         public Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
         {
             Calls.Add(new Call([.. messages], options));
-            ChatMessage reply = Calls.Count switch
+            ChatMessage reply = (Calls.Count - 1) switch
             {
+                0 => new(ChatRole.Assistant, JsonSerializer.Serialize(new InjectionScreening([new(1, SentenceKind.Case)]))),
                 1 => new(ChatRole.Assistant, [new FunctionCallContent("call-1", nameof(ProcedureCatalog.ListProcedures))]),
                 2 => new(ChatRole.Assistant, "It is a registration in the municipal census."),
                 3 => new(ChatRole.Assistant, JsonSerializer.Serialize(new TriageClassification("PADRON-ALTA", "Normal", 0.9))),
@@ -56,16 +57,16 @@ public sealed class TriageAgentToolCallingTests
         var result = await agent.TriageAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Equal("PADRON-ALTA", result.ProcedureCode);
-        Assert.Equal(5, chat.Calls.Count);
+        Assert.Equal(6, chat.Calls.Count);
         Assert.Equal("The citizen asks to register in the census.", result.Summary);
-        Assert.Null(chat.Calls[3].Options?.ResponseFormat);
-        Assert.DoesNotContain(chat.Calls[3].Messages.SelectMany(m => m.Contents), c => c is FunctionResultContent);
+        Assert.Null(chat.Calls[4].Options?.ResponseFormat);
+        Assert.DoesNotContain(chat.Calls[4].Messages.SelectMany(m => m.Contents), c => c is FunctionResultContent);
         Assert.Equal(["identity document", "date of arrival"], result.MissingInformation);
 
-        Assert.All(chat.Calls.Take(2), call => Assert.Null(call.Options?.ResponseFormat));
-        Assert.NotEmpty(chat.Calls[0].Options!.Tools!);
+        Assert.All(chat.Calls.Skip(1).Take(2), call => Assert.Null(call.Options?.ResponseFormat));
+        Assert.NotEmpty(chat.Calls[1].Options!.Tools!);
 
-        var extraction = chat.Calls[2];
+        var extraction = chat.Calls[3];
         Assert.IsType<ChatResponseFormatJson>(extraction.Options?.ResponseFormat);
         Assert.Empty(extraction.Options?.Tools ?? []);
         Assert.Contains(extraction.Messages.SelectMany(m => m.Contents), c => c is FunctionResultContent);

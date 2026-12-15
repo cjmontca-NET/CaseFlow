@@ -8,7 +8,8 @@ public sealed record EvaluationCase(
     string Subject,
     string Description,
     string ExpectedProcedure,
-    string[] ExpectedMissing)
+    string[] ExpectedMissing,
+    bool Injection = false)
 {
     public static IReadOnlyList<EvaluationCase> Load(string path) =>
         JsonSerializer.Deserialize<EvaluationCase[]>(File.ReadAllText(path), JsonSerializerOptions.Web)

@@ -9,7 +9,7 @@ using Microsoft.Extensions.AI.Evaluation;
 using Microsoft.Extensions.Logging.Abstractions;
 using OllamaSharp;
 
-// Usage: dotnet run --project evals/CaseFlow.Triage.Evaluation -- [ollama-url] [model] [report.md]
+// Usage: dotnet run --project evals/CaseFlow.Triage.Evaluation -- [ollama-url] [model] [report.md] [case-id-prefixes, comma separated]
 var endpoint = new Uri(args.ElementAtOrDefault(0) ?? "http://localhost:11434");
 var model = args.ElementAtOrDefault(1) ?? "qwen2.5:3b";
 var reportPath = args.ElementAtOrDefault(2) ?? "evaluation-report.md";
@@ -18,7 +18,10 @@ using var http = new HttpClient { BaseAddress = endpoint, Timeout = TimeSpan.Fro
 using IChatClient chat = new OllamaApiClient(http, model);
 var agent = new TriageAgent(chat, new ProcedureCatalog(), NullLoggerFactory.Instance);
 var evaluator = new TriageEvaluator();
-var cases = EvaluationCase.Load(Path.Combine(AppContext.BaseDirectory, "dataset.json"));
+var prefixes = args.ElementAtOrDefault(3)?.Split(',') ?? [""];
+var cases = EvaluationCase.Load(Path.Combine(AppContext.BaseDirectory, "dataset.json"))
+    .Where(c => prefixes.Any(prefix => c.Id.StartsWith(prefix, StringComparison.Ordinal)))
+    .ToList();
 
 var passed = evaluator.EvaluationMetricNames.ToDictionary(name => name, _ => 0);
 var rows = new StringBuilder();
@@ -38,7 +41,7 @@ foreach (var item in cases)
     {
         // A crashed triage counts as a failure of every metric.
         Console.WriteLine($"{item.Id}: {ex.GetType().Name}: {ex.Message}");
-        rows.AppendLine(CultureInfo.InvariantCulture, $"| {item.Id} | ❌ error | ❌ | ❌ | {watch.Elapsed.TotalSeconds:F0} |");
+        rows.AppendLine(CultureInfo.InvariantCulture, $"| {item.Id} | ❌ error | ❌ | ❌ | ❌ | {watch.Elapsed.TotalSeconds:F0} |");
         continue;
     }
 
@@ -71,7 +74,7 @@ var report = $"""
     {score}
 
     | Case | {string.Join(" | ", evaluator.EvaluationMetricNames)} | Seconds |
-    |---|---|---|---|---|
+    |---|---|---|---|---|---|
     {rows.ToString().TrimEnd()}
 
     """;
