@@ -15,8 +15,11 @@ jobs:
           global-json-file: global.json
       # The integration tests run the real services with Dapr and Redis.
       - uses: dapr/setup-dapr@v2
+      # Images from GitHub's registry: anonymous pulls from Docker Hub are rate limited and fail at random on runners.
       - name: Initialise Dapr
-        run: dapr init
+        run: dapr init --image-registry ghcr.io/dapr
+        env:
+          GITHUB_TOKEN: ${{ github.token }} # avoids the anonymous limit when looking up the runtime version
       - name: Restore
         run: dotnet restore
       - name: Build (warnings as errors)
