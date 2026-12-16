@@ -17,7 +17,7 @@ jobs:
       - uses: dapr/setup-dapr@v2
       # Images from GitHub's registry: anonymous pulls from Docker Hub are rate limited and fail at random on runners.
       - name: Initialise Dapr
-        run: dapr init --image-registry ghcr.io/dapr
+        run: dapr init --image-registry ghcr.io # the CLI appends dapr/... itself
         env:
           GITHUB_TOKEN: ${{ github.token }} # avoids the anonymous limit when looking up the runtime version
       - name: Restore
