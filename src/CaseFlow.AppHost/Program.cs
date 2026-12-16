@@ -61,6 +61,37 @@ var triage = builder.AddDotnetProject("triage-api", "../Services/Triage/CaseFlow
     .WithEnvironment("APP_API_TOKEN", daprAppToken)
     .WithDaprSidecar(sidecar => ConfigureSidecar(sidecar, "triage-api"));
 
+// Central audit trail: an Azure Function that consumes the domain events (ADR 0011). It needs the Azure Functions
+// Core Tools (`func`) and Azurite for Table Storage. Ports are fixed; the integration tests choose their own.
+var auditPort = builder.Configuration.GetValue("Audit:Port", 7071);
+var blobPort = builder.Configuration.GetValue("Audit:StoragePort", 10000);
+builder.AddContainer("azurite", "mcr.microsoft.com/azure-storage/azurite", "3.35.0")
+    .WithArgs("azurite", "--blobHost", "0.0.0.0", "--queueHost", "0.0.0.0", "--tableHost", "0.0.0.0", "--skipApiVersionCheck")
+    .WithEndpoint(port: blobPort, targetPort: 10000, name: "blob", isProxied: false)
+    .WithEndpoint(port: blobPort + 1, targetPort: 10001, name: "queue", isProxied: false)
+    .WithEndpoint(port: blobPort + 2, targetPort: 10002, name: "table", isProxied: false);
+
+// Azurite's published development account, the same for every installation: not a secret.
+const string azuriteKey = "Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==";
+var auditStorage = $"DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey={azuriteKey};"
+    + $"BlobEndpoint=http://127.0.0.1:{blobPort}/devstoreaccount1;"
+    + $"QueueEndpoint=http://127.0.0.1:{blobPort + 1}/devstoreaccount1;"
+    + $"TableEndpoint=http://127.0.0.1:{blobPort + 2}/devstoreaccount1;";
+
+// `dotnet run` on an isolated-worker project builds it and starts the Functions host from its output folder.
+builder.AddExecutable("audit-functions", "dotnet", "../Services/Audit/CaseFlow.Audit.Functions",
+        "run", "--no-launch-profile", "--", "--port", $"{auditPort}")
+    .WithHttpEndpoint(port: auditPort, targetPort: auditPort, isProxied: false)
+    .WithHttpHealthCheck("/")
+    .WithEnvironment("FUNCTIONS_WORKER_RUNTIME", "dotnet-isolated")
+    .WithEnvironment("FUNCTIONS_CORE_TOOLS_TELEMETRY_OPTOUT", "1")
+    .WithEnvironment("AZURE_FUNCTIONS_ENVIRONMENT", "Development")
+    .WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development")
+    .WithEnvironment("AzureWebJobsStorage", auditStorage)
+    .WithEnvironment("Auth__Authority", authority)
+    .WithEnvironment("APP_API_TOKEN", daprAppToken)
+    .WithDaprSidecar(sidecar => ConfigureSidecar(sidecar, "audit-functions"));
+
 // React front end (needs Node.js). The integration tests only exercise the APIs and switch it off.
 if (builder.Configuration.GetValue("Web:Enabled", true))
 {

@@ -69,6 +69,7 @@ The React front end has a form for the citizen and this inbox for the civil serv
 | **AI agents** | Microsoft Agent Framework agent with **function calling** (tools), **structured output**, guardrails against hallucinated codes and a measured, layered prompt-injection defence |
 | **Multi-agent + MCP** | A triage **workflow** (Agent Framework Workflows: screen → classify → extract → second reviewer → decide) and an **MCP server** that serves the procedure catalogue to the agent and to any IDE |
 | **Security** | OpenID Connect (Keycloak locally), citizen and civil-servant roles, ownership checks, event endpoints closed to everyone but Dapr |
+| **Audit** | An **Azure Function** (isolated worker) keeps an append-only log of who did what, fed by domain events through Dapr |
 | **Human-in-the-loop** | Business rule in the domain: auto-accept only above a confidence threshold and with no missing information |
 | **Architecture** | Clean Architecture + DDD aggregate, ports & adapters, integration events, transactional outbox, idempotent consumers |
 | **Cloud-native** | .NET Aspire orchestration, Dapr sidecars (pub/sub + state), infrastructure swappable by YAML |
@@ -81,7 +82,7 @@ See [docs/architecture.md](docs/architecture.md) and the [ADRs](docs/adr).
 
 ## Run it locally
 
-**Prerequisites:** .NET 10 SDK · Node.js 24 · Docker (or Podman) · [Dapr CLI](https://docs.dapr.io/getting-started/install-dapr-cli/) initialised with `dapr init`
+**Prerequisites:** .NET 10 SDK · Node.js 24 · Docker (or Podman) · [Dapr CLI](https://docs.dapr.io/getting-started/install-dapr-cli/) initialised with `dapr init` · [Azure Functions Core Tools](https://learn.microsoft.com/azure/azure-functions/functions-run-local) v4
 
 ```bash
 dotnet run --project src/CaseFlow.AppHost
@@ -129,7 +130,7 @@ dotnet run --project evals/CaseFlow.Triage.Evaluation -- http://localhost:11434 
 ```
 
 ## Roadmap
-Audit trail, Azure Container Apps deployment.
+Azure Container Apps deployment.
 Details in [docs/roadmap.md](docs/roadmap.md).
 
 ## License

@@ -8,20 +8,22 @@ namespace CaseFlow.IntegrationTests;
 /// </summary>
 public sealed class OutboxConfigurationTests
 {
-    [Fact]
-    public void The_state_store_of_a_local_run_publishes_submitted_cases_through_the_outbox()
+    [Theory]
+    [InlineData("statestore.yaml", Topics.CaseSubmitted)]
+    [InlineData("statestore-status.yaml", Topics.CaseStatusChanged)]
+    public void The_state_stores_of_a_local_run_publish_through_the_outbox(string component, string topic)
     {
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (root is not null && !File.Exists(Path.Combine(root.FullName, "CaseFlow.slnx")))
             root = root.Parent;
         Assert.NotNull(root);
 
-        var lines = File.ReadAllLines(Path.Combine(root.FullName, "dapr", "components", "statestore.yaml"))
+        var lines = File.ReadAllLines(Path.Combine(root.FullName, "dapr", "components", component))
             .Select(line => line.Trim())
             .ToList();
 
         Assert.Equal(Topics.PubSubName, ValueOf(lines, "outboxPublishPubsub"));
-        Assert.Equal(Topics.CaseSubmitted, ValueOf(lines, "outboxPublishTopic"));
+        Assert.Equal(topic, ValueOf(lines, "outboxPublishTopic"));
     }
 
     private static string? ValueOf(List<string> lines, string name)

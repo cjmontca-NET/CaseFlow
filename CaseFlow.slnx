@@ -11,6 +11,9 @@
     <Project Path="src/BuildingBlocks/CaseFlow.Procedures/CaseFlow.Procedures.csproj" />
   </Folder>
   <Folder Name="/src/Services/" />
+  <Folder Name="/src/Services/Audit/">
+    <Project Path="src/Services/Audit/CaseFlow.Audit.Functions/CaseFlow.Audit.Functions.csproj" />
+  </Folder>
   <Folder Name="/src/Services/Cases/">
     <Project Path="src/Services/Cases/CaseFlow.Cases.Api/CaseFlow.Cases.Api.csproj" />
     <Project Path="src/Services/Cases/CaseFlow.Cases.Application/CaseFlow.Cases.Application.csproj" />

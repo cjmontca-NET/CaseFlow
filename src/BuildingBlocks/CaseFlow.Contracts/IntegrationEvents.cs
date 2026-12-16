@@ -6,6 +6,7 @@ public static class Topics
     public const string PubSubName = "pubsub";
     public const string CaseSubmitted = "case-submitted";
     public const string CaseTriaged = "case-triaged";
+    public const string CaseStatusChanged = "case-status-changed";
 }
 
 /// <summary>Base type for every message that crosses a service boundary.</summary>
@@ -20,7 +21,11 @@ public sealed record CaseSubmittedIntegrationEvent(
     Guid CaseId,
     string Reference,
     string Subject,
-    string Description) : IntegrationEvent;
+    string Description) : IntegrationEvent
+{
+    /// <summary>Identifier of the user who submitted it, for the audit trail.</summary>
+    public string? SubmittedBy { get; init; }
+}
 
 /// <summary>The triage agent has classified a case (Triage → Cases).</summary>
 public sealed record CaseTriagedIntegrationEvent(
@@ -30,3 +35,10 @@ public sealed record CaseTriagedIntegrationEvent(
     string Summary,
     double Confidence,
     IReadOnlyList<string> MissingInformation) : IntegrationEvent;
+
+/// <summary>A case moved to another status (Cases → Audit): after the AI triage and after a human review.</summary>
+public sealed record CaseStatusChangedIntegrationEvent(
+    Guid CaseId,
+    string Status,
+    string Actor,
+    string Detail) : IntegrationEvent;

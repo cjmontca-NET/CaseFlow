@@ -15,16 +15,18 @@ public sealed class DaprCaseRepository(DaprClient dapr) : ICaseRepository
 {
     public const string StoreName = "statestore";
 
+    /// <summary>
+    /// The same data as <see cref="StoreName"/> through a second component, whose outbox publishes to another
+    /// topic: Dapr sets the outbox topic per component.
+    /// </summary>
+    public const string StatusStoreName = "statestore-status";
+
     public async Task<Case?> GetAsync(Guid id, CancellationToken ct)
     {
         var snapshot = await dapr.GetStateAsync<CaseSnapshot?>(StoreName, Key(id), cancellationToken: ct);
         return snapshot is null ? null : Case.Rehydrate(snapshot);
     }
 
-    /// <summary>
-    /// One state transaction with two operations on the same key: the snapshot that is stored, and an outbox
-    /// projection that is not stored but published to the topic set in the state store component (ADR 0009).
-    /// </summary>
     public async Task AddAsync(Case @case, CaseSubmittedIntegrationEvent submitted, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(@case);
@@ -33,7 +35,22 @@ public sealed class DaprCaseRepository(DaprClient dapr) : ICaseRepository
         // Indexed first: if the transaction then fails, the listing skips an id that has no case.
         // The other order could store a case that is never listed.
         await AddToIndexAsync(@case.Id, ct);
+        await SaveAndPublishAsync(StoreName, @case, submitted, ct);
+    }
 
+    public async Task SaveAsync(Case @case, CaseStatusChangedIntegrationEvent changed, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(@case);
+        ArgumentNullException.ThrowIfNull(changed);
+        await SaveAndPublishAsync(StatusStoreName, @case, changed, ct);
+    }
+
+    /// <summary>
+    /// One state transaction with two operations on the same key: the snapshot that is stored, and an outbox
+    /// projection that is not stored but published to the topic set in the state store component (ADR 0009).
+    /// </summary>
+    private async Task SaveAndPublishAsync<TEvent>(string store, Case @case, TEvent integrationEvent, CancellationToken ct)
+    {
         var key = Key(@case.Id);
         var projection = new Dictionary<string, string>
         {
@@ -41,18 +58,12 @@ public sealed class DaprCaseRepository(DaprClient dapr) : ICaseRepository
             ["contentType"] = "application/json"
         };
         await dapr.ExecuteStateTransactionAsync(
-            StoreName,
+            store,
             [
                 new StateTransactionRequest(key, Serialize(@case.ToSnapshot()), StateOperationType.Upsert),
-                new StateTransactionRequest(key, Serialize(submitted), StateOperationType.Upsert, metadata: projection)
+                new StateTransactionRequest(key, Serialize(integrationEvent), StateOperationType.Upsert, metadata: projection)
             ],
             cancellationToken: ct);
-    }
-
-    public async Task SaveAsync(Case @case, CancellationToken ct)
-    {
-        ArgumentNullException.ThrowIfNull(@case);
-        await dapr.SaveStateAsync(StoreName, Key(@case.Id), @case.ToSnapshot(), cancellationToken: ct);
     }
 
     private byte[] Serialize<T>(T value) => JsonSerializer.SerializeToUtf8Bytes(value, dapr.JsonSerializerOptions);

@@ -11,6 +11,7 @@ flowchart LR
     triage -->|IChatClient| llm[(LLM<br/>Ollama · Azure OpenAI)]
     triage -- case-triaged --> bus
     bus --> cases
+    bus --> audit[Audit Azure Function<br/>append-only log]
     reviewer([Civil servant<br/>review inbox]) -->|GET /api/cases · POST /review| cases
     aspire[.NET Aspire AppHost<br/>dashboard + OpenTelemetry] -.orchestrates.-> cases & triage & llm
 ```
@@ -36,4 +37,5 @@ flowchart LR
 | `Cases.Api` | Minimal APIs, ProblemDetails, Dapr subscriptions |
 | `Triage.Api` | AI agent, tools, guardrails, procedure catalogue |
 | `Services/Procedures` (MCP) | MCP server with the procedure catalogue; the agent and any IDE read it through MCP ([ADR 0008](adr/0008-procedures-mcp-server.md)) |
+| `Services/Audit` (Azure Function) | Append-only audit trail of submissions, AI triage and human reviews ([ADR 0011](adr/0011-audit-trail-azure-function.md)) |
 | `Web/caseflow-web` | React front end: citizen form and review inbox ([ADR 0006](adr/0006-react-front-end-and-case-index.md)) |

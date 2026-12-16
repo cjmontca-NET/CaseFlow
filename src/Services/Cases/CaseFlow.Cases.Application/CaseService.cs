@@ -21,7 +21,9 @@ public sealed partial class CaseService(
         ArgumentNullException.ThrowIfNull(cmd);
         var @case = Case.Submit(submittedBy, cmd.ApplicantName, cmd.ApplicantEmail, cmd.Subject, cmd.Description, clock);
         await repository.AddAsync(
-            @case, new CaseSubmittedIntegrationEvent(@case.Id, @case.Reference, @case.Subject, @case.Description), ct);
+            @case,
+            new CaseSubmittedIntegrationEvent(@case.Id, @case.Reference, @case.Subject, @case.Description) { SubmittedBy = submittedBy },
+            ct);
 
         LogSubmitted(@case.Reference);
         @case.ClearDomainEvents();
@@ -59,7 +61,7 @@ public sealed partial class CaseService(
         var priority = Enum.TryParse<CasePriority>(evt.Priority, ignoreCase: true, out var p) ? p : CasePriority.Normal;
         var decision = new TriageDecision(evt.ProcedureCode, priority, evt.Summary, evt.Confidence, evt.MissingInformation);
         @case.ApplyAutomaticTriage(decision, triageOptions.Value.AutoAcceptThreshold, clock);
-        await repository.SaveAsync(@case, ct);
+        await repository.SaveAsync(@case, StatusChanged(@case, AiActor), ct);
         LogTriaged(@case.Reference, @case.Status);
     }
 
@@ -70,9 +72,15 @@ public sealed partial class CaseService(
         if (@case is null) return null;
 
         @case.CompleteHumanReview(new TriageDecision(cmd.ProcedureCode, cmd.Priority, cmd.Summary, 1.0), reviewer, clock);
-        await repository.SaveAsync(@case, ct);
+        await repository.SaveAsync(@case, StatusChanged(@case, reviewer), ct);
         return @case.ToSnapshot();
     }
+
+    /// <summary>Who the audit trail names when nobody signed in made the change.</summary>
+    public const string AiActor = "ai-agent";
+
+    private static CaseStatusChangedIntegrationEvent StatusChanged(Case @case, string actor) =>
+        new(@case.Id, @case.Status.ToString(), actor, $"{@case.History[^1].Reason}; procedure {@case.Triage!.ProcedureCode}");
 
     [LoggerMessage(LogLevel.Information, "Case {Reference} submitted")]
     private partial void LogSubmitted(string reference);

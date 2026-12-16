@@ -12,8 +12,8 @@ public interface ICaseRepository
     /// </summary>
     Task AddAsync(Case @case, CaseSubmittedIntegrationEvent submitted, CancellationToken ct);
 
-    /// <summary>Stores the changes of an existing case.</summary>
-    Task SaveAsync(Case @case, CancellationToken ct);
+    /// <summary>Stores a status change and publishes it for the audit trail, as one unit (ADR 0011).</summary>
+    Task SaveAsync(Case @case, CaseStatusChangedIntegrationEvent changed, CancellationToken ct);
     Task<IReadOnlyList<Case>> ListAsync(CancellationToken ct);
 }
 

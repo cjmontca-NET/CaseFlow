@@ -7,7 +7,7 @@ Each item is a self-contained PR, so the commit history tells the story.
 - [x] **MCP server** in .NET exposing the procedure catalogue so any agent/IDE can use it ([ADR 0008](adr/0008-procedures-mcp-server.md)).
 - [x] **Evaluation suite** with `Microsoft.Extensions.AI.Evaluation` over a dataset of real-looking requests.
 - [x] **AuthN/AuthZ**: OpenID Connect with Keycloak locally (Entra ID planned in Azure); roles citizen and civil servant ([ADR 0010](adr/0010-authentication-and-authorisation.md)).
-- [ ] **Audit trail**: publish domain events to a centralised audit function (Azure Functions isolated).
+- [x] **Audit trail**: domain events consumed by a central Azure Function (isolated worker) with an append-only log ([ADR 0011](adr/0011-audit-trail-azure-function.md)).
 - [x] **React + TypeScript front-end** (Redux Toolkit, Vitest): citizen form + review inbox.
 - [x] **Integration tests** with `Aspire.Hosting.Testing`, real Dapr and Redis, and a scripted model.
 - [ ] **Deploy** to Azure Container Apps with `azd` (Service Bus + Cosmos DB components).

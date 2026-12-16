@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Sockets;
 using Aspire.Hosting;
 using Aspire.Hosting.Testing;
@@ -40,13 +41,16 @@ public sealed class CaseFlowApp : IAsyncLifetime
                 $"--ConnectionStrings:chat-model=Endpoint={_ollama.Url};Model=fake",
                 $"--Auth:Authority={_identity.Url}",
                 $"--Dapr:ResourcesPath={Path.Combine(AppContext.BaseDirectory, "dapr")}",
-                "--Web:Enabled=false"
+                "--Web:Enabled=false",
+                // Ports of its own, so the tests can run next to a local run.
+                $"--Audit:Port={FreePorts(1)}",
+                $"--Audit:StoragePort={FreePorts(3)}"
             ],
             timeout.Token);
         _app = await builder.BuildAsync(timeout.Token);
         await _app.StartAsync(timeout.Token);
 
-        foreach (var service in new[] { "cases-api", "triage-api" })
+        foreach (var service in new[] { "cases-api", "triage-api", "audit-functions" })
             await _app.ResourceNotifications.WaitForResourceHealthyAsync(service, timeout.Token);
     }
 
@@ -65,6 +69,44 @@ public sealed class CaseFlowApp : IAsyncLifetime
     {
         var client = CreateAnonymousClient();
         client.DefaultRequestHeaders.Authorization = new("Bearer", _identity!.Token(user, role));
+        return client;
+    }
+
+    /// <summary>The first of <paramref name="count"/> consecutive ports that are free now.</summary>
+    private static int FreePorts(int count)
+    {
+        while (true)
+        {
+            var listeners = new List<TcpListener>();
+            try
+            {
+                var first = 0;
+                for (var i = 0; i < count; i++)
+                {
+                    var listener = new TcpListener(IPAddress.Loopback, i == 0 ? 0 : first + i);
+                    listener.Start();
+                    listeners.Add(listener);
+                    if (i == 0) first = ((IPEndPoint)listener.LocalEndpoint).Port;
+                }
+
+                return first;
+            }
+            catch (SocketException)
+            {
+                // One of the following ports is taken: try another block.
+            }
+            finally
+            {
+                listeners.ForEach(l => l.Dispose());
+            }
+        }
+    }
+
+    public HttpClient CreateAuditClient(string? role = null)
+    {
+        var client = CreateAnonymousClient("audit-functions");
+        if (role is not null)
+            client.DefaultRequestHeaders.Authorization = new("Bearer", _identity!.Token("officer", role));
         return client;
     }
 

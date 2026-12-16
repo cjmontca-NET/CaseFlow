@@ -46,3 +46,7 @@ Content-Type: application/json
   "priority": "Normal",
   "summary": "Census registration after a change of address"
 }
+
+### Audit trail of a case (civil servant). The audit function listens on port 7071.
+GET http://localhost:7071/audit/{{id}}
+Authorization: Bearer {{officer.response.body.access_token}}

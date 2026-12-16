@@ -1,0 +1,23 @@
+# The same Redis and the same keys as statestore.yaml (Dapr prefixes them with the app id), only with another
+# outbox topic: status changes are published for the audit trail (ADR 0011).
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: statestore-status
+spec:
+  type: state.redis
+  version: v1
+  metadata:
+    - name: redisHost
+      value: localhost:6379
+    - name: redisPassword
+      value: ""
+    - name: actorStateStore
+      value: "false"
+    # Transactional outbox (ADR 0009): a state transaction also publishes its event to this topic.
+    - name: outboxPublishPubsub
+      value: pubsub
+    - name: outboxPublishTopic
+      value: case-status-changed
+scopes:
+  - cases-api
