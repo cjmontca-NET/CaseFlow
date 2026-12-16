@@ -68,7 +68,7 @@ The React front end has a form for the citizen and this inbox for the civil serv
 | **AI agents** | Microsoft Agent Framework agent with **function calling** (tools), **structured output**, guardrails against hallucinated codes and a measured, layered prompt-injection defence |
 | **Multi-agent + MCP** | A triage **workflow** (Agent Framework Workflows: screen → classify → extract → second reviewer → decide) and an **MCP server** that serves the procedure catalogue to the agent and to any IDE |
 | **Human-in-the-loop** | Business rule in the domain: auto-accept only above a confidence threshold and with no missing information |
-| **Architecture** | Clean Architecture + DDD aggregate, ports & adapters, integration events, idempotent consumers |
+| **Architecture** | Clean Architecture + DDD aggregate, ports & adapters, integration events, transactional outbox, idempotent consumers |
 | **Cloud-native** | .NET Aspire orchestration, Dapr sidecars (pub/sub + state), infrastructure swappable by YAML |
 | **Front end** | React + TypeScript, Redux Toolkit (RTK Query), Vitest + Testing Library |
 | **Observability** | OpenTelemetry traces/metrics/logs, including LLM calls, in the Aspire dashboard |

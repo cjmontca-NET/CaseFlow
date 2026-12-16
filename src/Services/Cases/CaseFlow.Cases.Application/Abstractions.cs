@@ -6,13 +6,15 @@ namespace CaseFlow.Cases.Application;
 public interface ICaseRepository
 {
     Task<Case?> GetAsync(Guid id, CancellationToken ct);
+    /// <summary>
+    /// Stores a new case and publishes its event as one unit (transactional outbox, ADR 0009): either both
+    /// happen or neither does. The event is delivered at least once.
+    /// </summary>
+    Task AddAsync(Case @case, CaseSubmittedIntegrationEvent submitted, CancellationToken ct);
+
+    /// <summary>Stores the changes of an existing case.</summary>
     Task SaveAsync(Case @case, CancellationToken ct);
     Task<IReadOnlyList<Case>> ListAsync(CancellationToken ct);
-}
-
-public interface IEventPublisher
-{
-    Task PublishAsync<TEvent>(string topic, TEvent integrationEvent, CancellationToken ct) where TEvent : IntegrationEvent;
 }
 
 public sealed class TriageOptions

@@ -15,5 +15,10 @@ spec:
       value: "1"
     - name: actorStateStore
       value: "false"
+    # Transactional outbox (ADR 0009): a state transaction also publishes its event to this topic.
+    - name: outboxPublishPubsub
+      value: pubsub
+    - name: outboxPublishTopic
+      value: case-submitted
 scopes:
   - cases-api

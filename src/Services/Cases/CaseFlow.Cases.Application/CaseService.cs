@@ -12,7 +12,6 @@ public sealed record ReviewCaseCommand(string ProcedureCode, CasePriority Priori
 /// <summary>Application use cases for the Cases bounded context.</summary>
 public sealed partial class CaseService(
     ICaseRepository repository,
-    IEventPublisher publisher,
     IOptions<TriageOptions> triageOptions,
     TimeProvider clock,
     ILogger<CaseService> logger)
@@ -21,11 +20,8 @@ public sealed partial class CaseService(
     {
         ArgumentNullException.ThrowIfNull(cmd);
         var @case = Case.Submit(cmd.ApplicantName, cmd.ApplicantEmail, cmd.Subject, cmd.Description, clock);
-        await repository.SaveAsync(@case, ct);
-
-        // Outbox pattern is the next step (see docs/roadmap.md); for now publish after saving.
-        await publisher.PublishAsync(Topics.CaseSubmitted,
-            new CaseSubmittedIntegrationEvent(@case.Id, @case.Reference, @case.Subject, @case.Description), ct);
+        await repository.AddAsync(
+            @case, new CaseSubmittedIntegrationEvent(@case.Id, @case.Reference, @case.Subject, @case.Description), ct);
 
         LogSubmitted(@case.Reference);
         @case.ClearDomainEvents();

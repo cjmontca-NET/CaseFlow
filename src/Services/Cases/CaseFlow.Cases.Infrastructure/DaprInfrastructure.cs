@@ -1,3 +1,4 @@
+using System.Text.Json;
 using CaseFlow.Cases.Application;
 using CaseFlow.Cases.Domain.Cases;
 using CaseFlow.Contracts;
@@ -20,12 +21,41 @@ public sealed class DaprCaseRepository(DaprClient dapr) : ICaseRepository
         return snapshot is null ? null : Case.Rehydrate(snapshot);
     }
 
+    /// <summary>
+    /// One state transaction with two operations on the same key: the snapshot that is stored, and an outbox
+    /// projection that is not stored but published to the topic set in the state store component (ADR 0009).
+    /// </summary>
+    public async Task AddAsync(Case @case, CaseSubmittedIntegrationEvent submitted, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(@case);
+        ArgumentNullException.ThrowIfNull(submitted);
+
+        // Indexed first: if the transaction then fails, the listing skips an id that has no case.
+        // The other order could store a case that is never listed.
+        await AddToIndexAsync(@case.Id, ct);
+
+        var key = Key(@case.Id);
+        var projection = new Dictionary<string, string>
+        {
+            ["outbox.projection"] = "true",
+            ["contentType"] = "application/json"
+        };
+        await dapr.ExecuteStateTransactionAsync(
+            StoreName,
+            [
+                new StateTransactionRequest(key, Serialize(@case.ToSnapshot()), StateOperationType.Upsert),
+                new StateTransactionRequest(key, Serialize(submitted), StateOperationType.Upsert, metadata: projection)
+            ],
+            cancellationToken: ct);
+    }
+
     public async Task SaveAsync(Case @case, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(@case);
         await dapr.SaveStateAsync(StoreName, Key(@case.Id), @case.ToSnapshot(), cancellationToken: ct);
-        await AddToIndexAsync(@case.Id, ct);
     }
+
+    private byte[] Serialize<T>(T value) => JsonSerializer.SerializeToUtf8Bytes(value, dapr.JsonSerializerOptions);
 
     public async Task<IReadOnlyList<Case>> ListAsync(CancellationToken ct)
     {
@@ -60,19 +90,12 @@ public sealed class DaprCaseRepository(DaprClient dapr) : ICaseRepository
     private static string Key(Guid id) => $"case-{id:N}";
 }
 
-public sealed class DaprEventPublisher(DaprClient dapr) : IEventPublisher
-{
-    public Task PublishAsync<TEvent>(string topic, TEvent integrationEvent, CancellationToken ct) where TEvent : IntegrationEvent =>
-        dapr.PublishEventAsync(Topics.PubSubName, topic, integrationEvent, ct);
-}
-
 public static class DependencyInjection
 {
     public static IServiceCollection AddCasesInfrastructure(this IServiceCollection services)
     {
         services.AddDaprClient();
         services.AddScoped<ICaseRepository, DaprCaseRepository>();
-        services.AddScoped<IEventPublisher, DaprEventPublisher>();
         return services;
     }
 }

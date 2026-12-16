@@ -13,6 +13,7 @@
     <PackageReference Include="xunit.runner.visualstudio" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\src\BuildingBlocks\CaseFlow.Contracts\CaseFlow.Contracts.csproj" />
     <ProjectReference Include="..\..\src\CaseFlow.AppHost\CaseFlow.AppHost.csproj" />
   </ItemGroup>
   <ItemGroup>

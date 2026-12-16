@@ -2,7 +2,7 @@
 
 Each item is a self-contained PR, so the commit history tells the story.
 
-- [ ] **Transactional outbox** for `case-submitted` (Dapr state transactions with outbox).
+- [x] **Transactional outbox** for `case-submitted` (Dapr state transactions with outbox, [ADR 0009](adr/0009-transactional-outbox.md)).
 - [x] **Multi-agent workflow** (Agent Framework Workflows): screen → classify → extract → second reviewer → decide ([ADR 0007](adr/0007-multi-agent-triage-workflow.md)).
 - [x] **MCP server** in .NET exposing the procedure catalogue so any agent/IDE can use it ([ADR 0008](adr/0008-procedures-mcp-server.md)).
 - [x] **Evaluation suite** with `Microsoft.Extensions.AI.Evaluation` over a dataset of real-looking requests.

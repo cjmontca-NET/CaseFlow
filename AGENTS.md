@@ -38,8 +38,8 @@ Citizen → Cases API ──(case-submitted)──► Dapr pub/sub ──► Tri
 | `src/CaseFlow.ServiceDefaults` | OpenTelemetry (including `Microsoft.Extensions.AI` / Agent Framework sources), health checks, resilience, service discovery |
 | `src/BuildingBlocks/CaseFlow.Contracts` | Integration events + topic names (public contract between services) |
 | `src/Services/Cases/*.Domain` | `Case` aggregate, `TriageDecision` value object, domain events, `DomainException` |
-| `src/Services/Cases/*.Application` | `CaseService` use cases; ports `ICaseRepository`, `IEventPublisher`; `TriageOptions` |
-| `src/Services/Cases/*.Infrastructure` | Dapr adapters (`DaprCaseRepository`, `DaprEventPublisher`) |
+| `src/Services/Cases/*.Application` | `CaseService` use cases; port `ICaseRepository` (saving a new case also publishes its event, ADR 0009); `TriageOptions` |
+| `src/Services/Cases/*.Infrastructure` | Dapr adapters (`DaprCaseRepository`, with the outbox transaction) |
 | `src/Services/Cases/*.Api` | Minimal APIs, ProblemDetails (`DomainExceptionHandler` → 422), Dapr subscription `/events/case-triaged` |
 | `src/BuildingBlocks/CaseFlow.Procedures` | Procedure catalogue data (`ProcedureCatalog`), shared by the MCP server and Triage |
 | `src/Services/Procedures/CaseFlow.Procedures.Mcp` | MCP server (streamable HTTP, stateless) with the catalogue tools (ADR 0008) |
@@ -84,7 +84,7 @@ Prerequisites: .NET 10 SDK, Node.js 24, Docker, Dapr CLI with `dapr init` run (w
 ```bash
 dotnet run --project src/CaseFlow.AppHost   # Aspire dashboard URL is printed in the console
 dotnet build                                # must stay at 0 warnings
-dotnet test                                 # 53 tests, all green (integration ones need dapr init)
+dotnet test                                 # 54 tests, all green (integration ones need dapr init)
 npm test --prefix src/Web/caseflow-web      # 3 front-end tests (after npm ci)
 ```
 
@@ -93,9 +93,9 @@ Cases API Scalar UI: `http://localhost:<port>/scalar` (port shown in the dashboa
 
 ## Current status
 
-- ✅ Skeleton done: domain, use cases, Dapr adapters, Cases + Triage APIs, agent with tools + structured output + guardrails, Aspire host, OpenTelemetry, CI (GitHub Actions), README, architecture doc, ADR 0001 (Dapr) and ADR 0002 (Agent Framework + HITL), ADR 0003 (multi-step triage), ADR 0004 (prompt-injection defence), ADR 0005 (integration tests), ADR 0006 (front end), ADR 0007 (multi-agent workflow), ADR 0008 (procedures MCP server), roadmap.
+- ✅ Skeleton done: domain, use cases, Dapr adapters, Cases + Triage APIs, agent with tools + structured output + guardrails, Aspire host, OpenTelemetry, CI (GitHub Actions), README, architecture doc, ADR 0001 (Dapr) and ADR 0002 (Agent Framework + HITL), ADR 0003 (multi-step triage), ADR 0004 (prompt-injection defence), ADR 0005 (integration tests), ADR 0006 (front end), ADR 0007 (multi-agent workflow), ADR 0008 (procedures MCP server), ADR 0009 (transactional outbox), roadmap.
 - ✅ React front end (citizen form + review inbox), verified in a browser against the running app.
-- ✅ Builds with 0 warnings; 53 .NET tests (46 unit, 7 integration) and 3 front-end tests pass.
+- ✅ Builds with 0 warnings; 54 .NET tests (46 unit, 8 integration) and 3 front-end tests pass.
 - ✅ End-to-end run with Dapr + Ollama (`qwen2.5:3b`, CPU, about 1 to 2 min per case): 4/4 sample requests got the right procedure, 3/4 the right missing information.
 - ⚠️ Evaluation (22 cases, `qwen2.5:3b`, with the workflow): procedure 21/22, missing information 18/22, injection flag 20/22, no unsafe acceptance 22/22. Single cases vary between runs (small model on CPU); see docs/evaluation.md.
 - ✅ Summaries are one English sentence, written from the request alone, without identity numbers or emails.
@@ -107,7 +107,7 @@ Cases API Scalar UI: `http://localhost:<port>/scalar` (port shown in the dashboa
 3. ~~**Multi-agent workflow**~~ done (`TriageWorkflow`, ADR 0007): screen → classify → extract → second reviewer → decide.
 4. ~~**MCP server**~~ done (`CaseFlow.Procedures.Mcp`, ADR 0008): the Triage agent reads the catalogue through MCP; usable from an IDE with `.mcp.json`. Case lookup is not exposed until there is authorisation.
 5. ~~**Evaluation suite**~~ done (`evals/`). Still to improve: held-out prompt-injection attacks (ADR 0004).
-6. **Transactional outbox** for `case-submitted`.
+6. ~~**Transactional outbox**~~ done (Dapr state store outbox, ADR 0009).
 7. **AuthN/AuthZ**: OAuth2/OIDC (Keycloak in Aspire locally, Entra ID in Azure); roles citizen / civil servant.
 8. **Audit trail** via a centralised Azure Functions (isolated worker) consumer of domain events.
 9. ~~**React + TypeScript front-end**~~ done (`src/Web/caseflow-web`).
