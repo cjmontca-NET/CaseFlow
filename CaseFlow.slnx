@@ -8,6 +8,7 @@
   </Folder>
   <Folder Name="/src/BuildingBlocks/">
     <Project Path="src/BuildingBlocks/CaseFlow.Contracts/CaseFlow.Contracts.csproj" />
+    <Project Path="src/BuildingBlocks/CaseFlow.Procedures/CaseFlow.Procedures.csproj" />
   </Folder>
   <Folder Name="/src/Services/" />
   <Folder Name="/src/Services/Cases/">
@@ -15,6 +16,9 @@
     <Project Path="src/Services/Cases/CaseFlow.Cases.Application/CaseFlow.Cases.Application.csproj" />
     <Project Path="src/Services/Cases/CaseFlow.Cases.Domain/CaseFlow.Cases.Domain.csproj" />
     <Project Path="src/Services/Cases/CaseFlow.Cases.Infrastructure/CaseFlow.Cases.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/Procedures/">
+    <Project Path="src/Services/Procedures/CaseFlow.Procedures.Mcp/CaseFlow.Procedures.Mcp.csproj" />
   </Folder>
   <Folder Name="/src/Services/Triage/">
     <Project Path="src/Services/Triage/CaseFlow.Triage.Api/CaseFlow.Triage.Api.csproj" />

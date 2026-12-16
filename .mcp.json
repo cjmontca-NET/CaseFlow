@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "caseflow-procedures": {
+      "type": "http",
+      "url": "http://localhost:5180/mcp"
+    }
+  }
+}

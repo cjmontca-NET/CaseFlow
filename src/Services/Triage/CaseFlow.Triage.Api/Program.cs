@@ -17,7 +17,9 @@ builder.Services.AddDaprClient();
 builder.AddOllamaApiClient("chat-model").AddChatClient();
 builder.Services.AddLlmHttpTimeouts();
 
-builder.Services.AddSingleton<ProcedureCatalog>();
+// The catalogue tools come from the Procedures MCP server (ADR 0008).
+builder.Services.Configure<McpProcedureToolsOptions>(builder.Configuration.GetSection("Procedures:Mcp"));
+builder.Services.AddSingleton<IProcedureToolSource, McpProcedureTools>();
 builder.Services.AddSingleton<ITriageAgent, TriageAgent>();
 
 var app = builder.Build();

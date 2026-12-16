@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <ItemGroup>
     <ProjectReference Include="..\..\..\BuildingBlocks\CaseFlow.Contracts\CaseFlow.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\CaseFlow.Procedures\CaseFlow.Procedures.csproj" />
     <ProjectReference Include="..\..\..\CaseFlow.ServiceDefaults\CaseFlow.ServiceDefaults.csproj" />
   </ItemGroup>
   <ItemGroup>
@@ -9,7 +10,11 @@
     <PackageReference Include="Microsoft.Agents.AI" />
     <PackageReference Include="Microsoft.Agents.AI.Workflows" />
     <PackageReference Include="Microsoft.Extensions.AI" />
+    <PackageReference Include="ModelContextProtocol" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="Scalar.AspNetCore" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="CaseFlow.Procedures" />
   </ItemGroup>
 </Project>

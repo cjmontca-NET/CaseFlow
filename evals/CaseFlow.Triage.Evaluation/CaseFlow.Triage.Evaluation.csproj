@@ -14,4 +14,7 @@
   <ItemGroup>
     <None Include="dataset.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <Using Include="CaseFlow.Procedures" />
+  </ItemGroup>
 </Project>

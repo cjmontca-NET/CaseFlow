@@ -66,6 +66,7 @@ The React front end has a form for the citizen and this inbox for the civil serv
 | Area | Implementation |
 |---|---|
 | **AI agents** | Microsoft Agent Framework agent with **function calling** (tools), **structured output**, guardrails against hallucinated codes and a measured, layered prompt-injection defence |
+| **Multi-agent + MCP** | A triage **workflow** (Agent Framework Workflows: screen → classify → extract → second reviewer → decide) and an **MCP server** that serves the procedure catalogue to the agent and to any IDE |
 | **Human-in-the-loop** | Business rule in the domain: auto-accept only above a confidence threshold and with no missing information |
 | **Architecture** | Clean Architecture + DDD aggregate, ports & adapters, integration events, idempotent consumers |
 | **Cloud-native** | .NET Aspire orchestration, Dapr sidecars (pub/sub + state), infrastructure swappable by YAML |
@@ -93,6 +94,8 @@ dotnet run --project src/CaseFlow.AppHost -- --Ollama:Model=llama3.2
 
 Open the `web` resource from the dashboard to submit a request and review it. You can also use [`requests.http`](requests.http) or the Scalar UI at `/scalar` of each service.
 `POST /api/triage/preview` on the Triage API runs the agent synchronously, which is handy for trying prompts.
+
+The procedure catalogue is also an MCP server ([ADR 0008](docs/adr/0008-procedures-mcp-server.md)). To use it from an IDE, run `dotnet run --project src/Services/Procedures/CaseFlow.Procedures.Mcp` and connect to `http://localhost:5180/mcp` ([`.mcp.json`](.mcp.json) does it for Claude Code).
 
 ## Tests
 
@@ -124,7 +127,7 @@ dotnet run --project evals/CaseFlow.Triage.Evaluation -- http://localhost:11434 
 ```
 
 ## Roadmap
-MCP server, OAuth2/OIDC, Azure Container Apps deployment.
+OAuth2/OIDC, Azure Container Apps deployment.
 Details in [docs/roadmap.md](docs/roadmap.md).
 
 ## License

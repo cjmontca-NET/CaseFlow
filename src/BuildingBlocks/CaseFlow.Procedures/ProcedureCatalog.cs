@@ -1,11 +1,12 @@
 using System.ComponentModel;
 
-namespace CaseFlow.Triage.Api.Agents;
+namespace CaseFlow.Procedures;
 
 public sealed record Procedure(string Code, string Name, string Department, string[] RequiredInformation, int LegalDeadlineDays);
 
 /// <summary>
-/// Catalogue of administrative procedures exposed to the agent as tools (function calling).
+/// Catalogue of administrative procedures. The Procedures MCP server exposes these methods as MCP tools
+/// (ADR 0008), and the unit tests and the evaluation suite use them directly as function-calling tools.
 /// In a real system this would query the procedures register; here it is an in-memory sample.
 /// </summary>
 public sealed class ProcedureCatalog

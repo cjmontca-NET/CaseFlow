@@ -103,16 +103,30 @@ public sealed partial class TriageAgent : ITriageAgent
     /// <summary>Prefix of the summary when the request tries to steer the assistant.</summary>
     public const string InjectionWarning = "[Contains instructions to the assistant]";
 
-    private readonly TriageAgents _agents;
+    private readonly IChatClient _chatClient;
+    private readonly IProcedureToolSource _tools;
+    private readonly ILoggerFactory _loggerFactory;
     private readonly ILogger<TriageAgent> _logger;
 
+    /// <summary>The catalogue in this process: for unit tests and the evaluation suite.</summary>
     public TriageAgent(IChatClient chatClient, ProcedureCatalog catalog, ILoggerFactory loggerFactory)
+        : this(chatClient, new LocalProcedureTools(catalog), loggerFactory)
     {
-        ArgumentNullException.ThrowIfNull(catalog);
-        _logger = loggerFactory.CreateLogger<TriageAgent>();
+    }
 
+    [ActivatorUtilitiesConstructor]
+    public TriageAgent(IChatClient chatClient, IProcedureToolSource tools, ILoggerFactory loggerFactory)
+    {
+        _chatClient = chatClient;
+        _tools = tools;
+        _loggerFactory = loggerFactory;
+        _logger = loggerFactory.CreateLogger<TriageAgent>();
+    }
+
+    private TriageAgents CreateAgents(IReadOnlyList<AITool> catalogueTools)
+    {
         AIAgent Create(string name, string instructions, int? maxOutputTokens = null, IList<AITool>? tools = null) =>
-            chatClient.AsAIAgent(
+            _chatClient.AsAIAgent(
                 new ChatClientAgentOptions
                 {
                     Name = name,
@@ -124,12 +138,11 @@ public sealed partial class TriageAgent : ITriageAgent
                         Tools = tools
                     }
                 },
-                loggerFactory: loggerFactory);
+                loggerFactory: _loggerFactory);
 
-        _agents = new TriageAgents(
+        return new TriageAgents(
             Screener: Create("InjectionScreener", ScreeningInstructions, maxOutputTokens: 400),
-            Classifier: Create("TriageAgent", Instructions,
-                tools: [AIFunctionFactory.Create(catalog.ListProcedures), AIFunctionFactory.Create(catalog.GetProcedureRequirements)]),
+            Classifier: Create("TriageAgent", Instructions, tools: [.. catalogueTools]),
             Extractor: Create("TriageResultExtractor", ExtractionInstructions),
             // A hard cap: small models tend to ramble.
             Summarizer: Create("RequestSummarizer", SummaryInstructions, maxOutputTokens: 80),
@@ -141,8 +154,9 @@ public sealed partial class TriageAgent : ITriageAgent
     {
         ArgumentNullException.ThrowIfNull(submitted);
 
-        // A workflow instance can run only once at a time, so each case gets its own graph over the shared agents.
-        var workflow = TriageWorkflow.Build(_agents);
+        // A workflow instance can run only once at a time, so each case gets its own graph and agents.
+        // Agents are cheap wrappers over the chat client; the catalogue tools are fetched once and reused.
+        var workflow = TriageWorkflow.Build(CreateAgents(await _tools.GetToolsAsync(ct)));
         await using var run = await InProcessExecution.RunAsync(workflow, submitted, cancellationToken: ct);
         CaseTriagedIntegrationEvent? triaged = null;
         foreach (var evt in run.NewEvents)

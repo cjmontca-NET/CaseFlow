@@ -6,7 +6,8 @@ flowchart LR
     cases -->|state| state[(Dapr state store<br/>Redis · Cosmos DB)]
     cases -- case-submitted --> bus{{Dapr pub/sub<br/>Redis · Azure Service Bus}}
     bus --> triage[Triage API<br/>Microsoft Agent Framework]
-    triage -->|tool calls| catalog[Procedure catalogue]
+    triage -->|MCP tools| catalog[Procedures MCP server<br/>procedure catalogue]
+    ide([IDE / other agents]) -.->|MCP| catalog
     triage -->|IChatClient| llm[(LLM<br/>Ollama · Azure OpenAI)]
     triage -- case-triaged --> bus
     bus --> cases
@@ -34,4 +35,5 @@ flowchart LR
 | `Cases.Infrastructure` | Dapr adapters for state and pub/sub |
 | `Cases.Api` | Minimal APIs, ProblemDetails, Dapr subscriptions |
 | `Triage.Api` | AI agent, tools, guardrails, procedure catalogue |
+| `Services/Procedures` (MCP) | MCP server with the procedure catalogue; the agent and any IDE read it through MCP ([ADR 0008](adr/0008-procedures-mcp-server.md)) |
 | `Web/caseflow-web` | React front end: citizen form and review inbox ([ADR 0006](adr/0006-react-front-end-and-case-index.md)) |

@@ -10,9 +10,11 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Services\Triage\CaseFlow.Triage.Api\CaseFlow.Triage.Api.csproj" />
+    <ProjectReference Include="..\..\src\Services\Procedures\CaseFlow.Procedures.Mcp\CaseFlow.Procedures.Mcp.csproj" />
     <ProjectReference Include="..\..\evals\CaseFlow.Triage.Evaluation\CaseFlow.Triage.Evaluation.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
+    <Using Include="CaseFlow.Procedures" />
   </ItemGroup>
 </Project>

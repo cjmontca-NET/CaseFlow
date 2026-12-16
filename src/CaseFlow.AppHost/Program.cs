@@ -29,9 +29,15 @@ else
 var cases = builder.AddDotnetProject("cases-api", "../Services/Cases/CaseFlow.Cases.Api")
     .WithDaprSidecar(daprOptions with { AppId = "cases-api" });
 
+// MCP server with the procedure catalogue. The triage agent reads it through MCP (ADR 0008),
+// and an IDE can connect to it too.
+var procedures = builder.AddDotnetProject("procedures-mcp", "../Services/Procedures/CaseFlow.Procedures.Mcp");
+
 var triage = builder.AddDotnetProject("triage-api", "../Services/Triage/CaseFlow.Triage.Api")
     .WithReference(chatModel)
     .WaitFor(chatModel)
+    .WithReference(procedures)
+    .WaitFor(procedures)
     .WithDaprSidecar(daprOptions with { AppId = "triage-api" });
 
 // React front end (needs Node.js). The integration tests only exercise the APIs and switch it off.
