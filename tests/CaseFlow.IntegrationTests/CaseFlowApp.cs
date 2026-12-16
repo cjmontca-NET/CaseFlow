@@ -18,6 +18,7 @@ public sealed class CaseFlowApp : IAsyncLifetime
     private static readonly TimeSpan StartupTimeout = TimeSpan.FromMinutes(3);
 
     private FakeOllamaServer? _ollama;
+    private FakeIdentityProvider? _identity;
     private DistributedApplication? _app;
     private string? _unavailable;
 
@@ -33,9 +34,11 @@ public sealed class CaseFlowApp : IAsyncLifetime
 
         using var timeout = new CancellationTokenSource(StartupTimeout);
         _ollama = await FakeOllamaServer.StartAsync();
+        _identity = await FakeIdentityProvider.StartAsync();
         var builder = await DistributedApplicationTestingBuilder.CreateAsync<AppHostMarker>(
             [
                 $"--ConnectionStrings:chat-model=Endpoint={_ollama.Url};Model=fake",
+                $"--Auth:Authority={_identity.Url}",
                 $"--Dapr:ResourcesPath={Path.Combine(AppContext.BaseDirectory, "dapr")}",
                 "--Web:Enabled=false"
             ],
@@ -47,10 +50,22 @@ public sealed class CaseFlowApp : IAsyncLifetime
             await _app.ResourceNotifications.WaitForResourceHealthyAsync(service, timeout.Token);
     }
 
-    public HttpClient CreateCasesClient()
+    /// <summary>A client of the Cases API with no token.</summary>
+    public HttpClient CreateAnonymousClient(string service = "cases-api")
     {
         Assert.SkipWhen(_unavailable is not null, _unavailable ?? string.Empty);
-        return _app!.CreateHttpClient("cases-api");
+        return _app!.CreateHttpClient(service);
+    }
+
+    public HttpClient CreateCitizenClient(string user = "citizen") => CreateSignedInClient(user, "citizen");
+
+    public HttpClient CreateOfficerClient() => CreateSignedInClient("officer", "civil-servant");
+
+    private HttpClient CreateSignedInClient(string user, string role)
+    {
+        var client = CreateAnonymousClient();
+        client.DefaultRequestHeaders.Authorization = new("Bearer", _identity!.Token(user, role));
+        return client;
     }
 
     private static async Task<bool> IsRedisUpAsync()
@@ -71,5 +86,6 @@ public sealed class CaseFlowApp : IAsyncLifetime
     {
         if (_app is not null) await _app.DisposeAsync();
         if (_ollama is not null) await _ollama.DisposeAsync();
+        if (_identity is not null) await _identity.DisposeAsync();
     }
 }

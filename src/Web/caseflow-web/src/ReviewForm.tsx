@@ -11,11 +11,10 @@ export function ReviewForm({ item, procedures }: { item: Case; procedures: Proce
   );
   const [priority, setPriority] = useState<Priority>(triage?.priority ?? 'Normal');
   const [summary, setSummary] = useState(triage?.summary ?? '');
-  const [reviewer, setReviewer] = useState('');
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    void review({ id: item.id, procedureCode, priority, summary, reviewer });
+    void review({ id: item.id, procedureCode, priority, summary });
   }
 
   return (
@@ -63,10 +62,6 @@ export function ReviewForm({ item, procedures }: { item: Case; procedures: Proce
       <label>
         Summary
         <textarea value={summary} onChange={(e) => setSummary(e.target.value)} rows={3} required />
-      </label>
-      <label>
-        Reviewer
-        <input value={reviewer} onChange={(e) => setReviewer(e.target.value)} required />
       </label>
       {error && <p role="alert">{problemMessage(error)}</p>}
       <button disabled={isLoading}>{isLoading ? 'Saving…' : 'Confirm triage'}</button>

@@ -9,6 +9,7 @@ using Scalar.AspNetCore;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+builder.AddCaseFlowAuthentication();
 builder.Services.AddOpenApi();
 builder.Services.AddDaprClient();
 
@@ -24,6 +25,8 @@ builder.Services.AddSingleton<ITriageAgent, TriageAgent>();
 
 var app = builder.Build();
 
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseCloudEvents();
 app.MapSubscribeHandler();
 
@@ -42,15 +45,18 @@ app.MapPost("/events/case-submitted", async (
         return Results.Ok();
     })
     .WithTopic(Topics.PubSubName, Topics.CaseSubmitted)
+    .RequireDaprApiToken()
     .ExcludeFromDescription();
 
 // Synchronous endpoint to try the agent from Scalar without going through pub/sub
 app.MapPost("/api/triage/preview", async (CaseSubmittedIntegrationEvent evt, ITriageAgent agent, CancellationToken ct) =>
         Results.Ok(await agent.TriageAsync(evt, ct)))
+    .RequireAuthorization(Roles.CivilServant)
     .WithTags("Triage")
     .WithSummary("Run the triage agent on a request and return its decision (no side effects)");
 
 app.MapGet("/api/procedures", () => Results.Ok(ProcedureCatalog.All))
+    .RequireAuthorization()
     .WithTags("Triage")
     .WithSummary("The procedure catalogue the agent classifies into");
 

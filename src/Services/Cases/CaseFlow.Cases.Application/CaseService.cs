@@ -7,7 +7,7 @@ namespace CaseFlow.Cases.Application;
 
 public sealed record SubmitCaseCommand(string ApplicantName, string ApplicantEmail, string Subject, string Description);
 
-public sealed record ReviewCaseCommand(string ProcedureCode, CasePriority Priority, string Summary, string Reviewer);
+public sealed record ReviewCaseCommand(string ProcedureCode, CasePriority Priority, string Summary);
 
 /// <summary>Application use cases for the Cases bounded context.</summary>
 public sealed partial class CaseService(
@@ -16,10 +16,10 @@ public sealed partial class CaseService(
     TimeProvider clock,
     ILogger<CaseService> logger)
 {
-    public async Task<CaseSnapshot> SubmitAsync(SubmitCaseCommand cmd, CancellationToken ct)
+    public async Task<CaseSnapshot> SubmitAsync(SubmitCaseCommand cmd, string submittedBy, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(cmd);
-        var @case = Case.Submit(cmd.ApplicantName, cmd.ApplicantEmail, cmd.Subject, cmd.Description, clock);
+        var @case = Case.Submit(submittedBy, cmd.ApplicantName, cmd.ApplicantEmail, cmd.Subject, cmd.Description, clock);
         await repository.AddAsync(
             @case, new CaseSubmittedIntegrationEvent(@case.Id, @case.Reference, @case.Subject, @case.Description), ct);
 
@@ -63,13 +63,13 @@ public sealed partial class CaseService(
         LogTriaged(@case.Reference, @case.Status);
     }
 
-    public async Task<CaseSnapshot?> ReviewAsync(Guid id, ReviewCaseCommand cmd, CancellationToken ct)
+    public async Task<CaseSnapshot?> ReviewAsync(Guid id, ReviewCaseCommand cmd, string reviewer, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(cmd);
         var @case = await repository.GetAsync(id, ct);
         if (@case is null) return null;
 
-        @case.CompleteHumanReview(new TriageDecision(cmd.ProcedureCode, cmd.Priority, cmd.Summary, 1.0), cmd.Reviewer, clock);
+        @case.CompleteHumanReview(new TriageDecision(cmd.ProcedureCode, cmd.Priority, cmd.Summary, 1.0), reviewer, clock);
         await repository.SaveAsync(@case, ct);
         return @case.ToSnapshot();
     }

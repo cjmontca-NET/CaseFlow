@@ -1,7 +1,24 @@
 ### Submit a request (Cases API — port shown in the Aspire dashboard)
 @cases = http://localhost:5214
+@keycloak = http://localhost:8088/realms/caseflow
 
+### Every call needs a token. Demo users of the local realm: citizen / citizen and officer / officer.
+# @name citizen
+POST {{keycloak}}/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id=caseflow-cli&username=citizen&password=citizen
+
+###
+# @name officer
+POST {{keycloak}}/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id=caseflow-cli&username=officer&password=officer
+
+### Submit a request (citizen)
 POST {{cases}}/api/cases
+Authorization: Bearer {{citizen.response.body.access_token}}
 Content-Type: application/json
 
 {
@@ -13,17 +30,19 @@ Content-Type: application/json
 
 ### Get the case (status should move to Triaged or PendingHumanReview within seconds)
 GET {{cases}}/api/cases/{{id}}
+Authorization: Bearer {{citizen.response.body.access_token}}
 
-### Cases waiting for review
+### Cases waiting for review (civil servant)
 GET {{cases}}/api/cases?status=PendingHumanReview
+Authorization: Bearer {{officer.response.body.access_token}}
 
 ### Human-in-the-loop review
 POST {{cases}}/api/cases/{{id}}/review
+Authorization: Bearer {{officer.response.body.access_token}}
 Content-Type: application/json
 
 {
   "procedureCode": "PADRON-ALTA",
   "priority": "Normal",
-  "summary": "Census registration after a change of address",
-  "reviewer": "funcionario.01"
+  "summary": "Census registration after a change of address"
 }

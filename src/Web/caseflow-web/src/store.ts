@@ -1,8 +1,9 @@
 import { configureStore } from '@reduxjs/toolkit';
-import { api } from './api';
+import { api, type ApiContext } from './api';
 
-export const createStore = () =>
+export const createStore = (getAccessToken: ApiContext['getAccessToken']) =>
   configureStore({
     reducer: { [api.reducerPath]: api.reducer },
-    middleware: (getDefault) => getDefault().concat(api.middleware),
+    middleware: (getDefault) =>
+      getDefault({ thunk: { extraArgument: { getAccessToken } satisfies ApiContext } }).concat(api.middleware),
   });

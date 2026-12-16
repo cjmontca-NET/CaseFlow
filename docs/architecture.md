@@ -17,7 +17,7 @@ flowchart LR
 
 ## Flow
 
-1. A citizen submits a request. `Cases API` validates it in the domain (`Case.Submit`), and stores it through the Dapr state store, whose transactional outbox publishes `CaseSubmittedIntegrationEvent` in the same unit ([ADR 0009](adr/0009-transactional-outbox.md)).
+1. A signed-in citizen submits a request ([ADR 0010](adr/0010-authentication-and-authorisation.md)). `Cases API` validates it in the domain (`Case.Submit`), and stores it through the Dapr state store, whose transactional outbox publishes `CaseSubmittedIntegrationEvent` in the same unit ([ADR 0009](adr/0009-transactional-outbox.md)).
 2. `Triage API` receives the event and runs the **TriageAgent**, a multi-agent workflow ([ADR 0007](adr/0007-multi-agent-triage-workflow.md)) whose first step removes text that tries to steer it ([ADR 0004](adr/0004-prompt-injection-defence.md)): the LLM calls `ListProcedures` / `GetProcedureRequirements` (function calling), then tool-less calls return a typed classification, summarise the request in English and quote the evidence for each requirement; code decides what is missing ([ADR 0003](adr/0003-two-step-triage.md)). A second reviewer agent then checks the choice, and if it disagrees the confidence drops to 0 so a person decides.
 3. Guardrails in `TriageAgent.Sanitize` reject hallucinated procedure codes, clamp confidence and normalise priority.
 4. `Cases API` consumes `CaseTriagedIntegrationEvent` **idempotently**. The domain decides: accepted automatically only if confidence ≥ threshold **and** no information is missing; otherwise `PendingHumanReview`.

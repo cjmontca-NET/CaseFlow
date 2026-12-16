@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using CommunityToolkit.Aspire.Hosting.Dapr;
 using Microsoft.Extensions.Configuration;
 
@@ -26,8 +27,26 @@ else
     chatModel = builder.AddConnectionString("chat-model");
 }
 
+// Identity: Keycloak with the demo realm in ./keycloak (users citizen/citizen and officer/officer; local use only).
+// Set Auth:Authority to use another OpenID Connect provider (the integration tests use a fake one).
+// The port is fixed because the issuer in a token must be the address both the browser and the APIs use.
+var authority = builder.Configuration["Auth:Authority"];
+if (string.IsNullOrEmpty(authority))
+{
+    builder.AddContainer("keycloak", "quay.io/keycloak/keycloak", "26.4")
+        .WithArgs("start-dev", "--import-realm")
+        .WithBindMount("keycloak", "/opt/keycloak/data/import", isReadOnly: true)
+        .WithHttpEndpoint(port: 8088, targetPort: 8080);
+    authority = "http://localhost:8088/realms/caseflow";
+}
+
+// Dapr sends this token when it delivers an event, so nobody else can post to the event endpoints (ADR 0010).
+var daprAppToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+
 var cases = builder.AddDotnetProject("cases-api", "../Services/Cases/CaseFlow.Cases.Api")
-    .WithDaprSidecar(daprOptions with { AppId = "cases-api" });
+    .WithEnvironment("Auth__Authority", authority)
+    .WithEnvironment("APP_API_TOKEN", daprAppToken)
+    .WithDaprSidecar(sidecar => ConfigureSidecar(sidecar, "cases-api"));
 
 // MCP server with the procedure catalogue. The triage agent reads it through MCP (ADR 0008),
 // and an IDE can connect to it too.
@@ -38,7 +57,9 @@ var triage = builder.AddDotnetProject("triage-api", "../Services/Triage/CaseFlow
     .WaitFor(chatModel)
     .WithReference(procedures)
     .WaitFor(procedures)
-    .WithDaprSidecar(daprOptions with { AppId = "triage-api" });
+    .WithEnvironment("Auth__Authority", authority)
+    .WithEnvironment("APP_API_TOKEN", daprAppToken)
+    .WithDaprSidecar(sidecar => ConfigureSidecar(sidecar, "triage-api"));
 
 // React front end (needs Node.js). The integration tests only exercise the APIs and switch it off.
 if (builder.Configuration.GetValue("Web:Enabled", true))
@@ -47,10 +68,21 @@ if (builder.Configuration.GetValue("Web:Enabled", true))
         .WithReference(cases)
         .WithReference(triage)
         .WaitFor(cases)
+        // Fixed, because the identity provider only redirects back to registered addresses.
+        .WithEndpoint("http", endpoint => endpoint.Port = 5173)
+        .WithEnvironment("VITE_AUTH_AUTHORITY", authority)
         .WithExternalHttpEndpoints();
 }
 
 await builder.Build().RunAsync();
+
+void ConfigureSidecar(IResourceBuilder<IDaprSidecarResource> sidecar, string appId)
+{
+    sidecar.WithOptions(daprOptions with { AppId = appId });
+    // The sidecar must know the same token as its app.
+    sidecar.Resource.Annotations.Add(new EnvironmentCallbackAnnotation(context =>
+        context.EnvironmentVariables["APP_API_TOKEN"] = daprAppToken));
+}
 
 namespace CaseFlow.AppHost
 {

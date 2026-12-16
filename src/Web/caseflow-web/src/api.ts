@@ -1,9 +1,21 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 import type { Case, CaseStatus, NewCase, Procedure, Review } from './types';
 
+/** What the store hands to every request. */
+export interface ApiContext {
+  getAccessToken: () => Promise<string | undefined>;
+}
+
 export const api = createApi({
   reducerPath: 'api',
-  baseQuery: fetchBaseQuery({ baseUrl: `${window.location.origin}/api` }),
+  baseQuery: fetchBaseQuery({
+    baseUrl: `${window.location.origin}/api`,
+    prepareHeaders: async (headers, { extra }) => {
+      const token = await (extra as ApiContext).getAccessToken();
+      if (token) headers.set('authorization', `Bearer ${token}`);
+      return headers;
+    },
+  }),
   tagTypes: ['Case'],
   endpoints: (build) => ({
     getCase: build.query<Case, string>({

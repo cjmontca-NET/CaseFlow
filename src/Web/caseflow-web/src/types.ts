@@ -41,7 +41,6 @@ export interface Review {
   procedureCode: string;
   priority: Priority;
   summary: string;
-  reviewer: string;
 }
 
 export const statusLabels: Record<CaseStatus, string> = {

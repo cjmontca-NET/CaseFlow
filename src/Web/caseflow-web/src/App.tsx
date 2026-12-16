@@ -1,24 +1,23 @@
-import { useState } from 'react';
+import type { Session } from './auth';
 import { ReviewInbox } from './ReviewInbox';
 import { SubmitCase } from './SubmitCase';
 
-export function App() {
-  const [view, setView] = useState<'citizen' | 'review'>('citizen');
-
+/** Citizens submit requests; civil servants review them. What each sees follows their roles. */
+export function App({ session }: { session: Session }) {
   return (
     <>
       <header>
         <h1>CaseFlow</h1>
         <nav>
-          <button aria-pressed={view === 'citizen'} onClick={() => setView('citizen')}>
-            Citizen
-          </button>
-          <button aria-pressed={view === 'review'} onClick={() => setView('review')}>
-            Review inbox
-          </button>
+          <span>{session.name}</span>
+          <button onClick={session.signOut}>Sign out</button>
         </nav>
       </header>
-      <main>{view === 'citizen' ? <SubmitCase /> : <ReviewInbox />}</main>
+      <main>
+        {session.isCitizen && <SubmitCase />}
+        {session.isCivilServant && <ReviewInbox />}
+        {!session.isCitizen && !session.isCivilServant && <p role="alert">Your account has no role in CaseFlow.</p>}
+      </main>
     </>
   );
 }

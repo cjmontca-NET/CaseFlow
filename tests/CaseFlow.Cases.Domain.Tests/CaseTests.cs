@@ -12,7 +12,7 @@ public sealed class CaseTests
 
     private static readonly TimeProvider Clock = new FixedClock(new DateTimeOffset(2026, 12, 11, 10, 0, 0, TimeSpan.Zero));
 
-    private static Case NewCase() => Case.Submit(
+    private static Case NewCase() => Case.Submit("user-1",
         "Ana García", "ana@example.com", "Alta en el padrón",
         "Me he mudado a San Fernando y quiero empadronarme en mi nueva vivienda.", Clock);
 
@@ -34,7 +34,7 @@ public sealed class CaseTests
     [InlineData("Ana", "not-an-email", "Subject", "A long enough description here")]
     [InlineData("Ana", "ana@example.com", "Subject", "too short")]
     public void Submit_rejects_invalid_input(string name, string email, string subject, string description) =>
-        Assert.Throws<DomainException>(() => Case.Submit(name, email, subject, description, Clock));
+        Assert.Throws<DomainException>(() => Case.Submit("user-1", name, email, subject, description, Clock));
 
     [Fact]
     public void High_confidence_triage_is_accepted_automatically()

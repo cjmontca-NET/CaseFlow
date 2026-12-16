@@ -15,6 +15,7 @@ A citizen writes in Spanish:
 
 ```http
 POST /api/cases
+Authorization: Bearer <citizen token>
 Content-Type: application/json
 
 {
@@ -49,9 +50,9 @@ The model is very confident, but the citizen did not provide an identity documen
 
 ### The review inbox
 
-The React front end has a form for the citizen and this inbox for the civil servant. Here the request tried to give orders to the assistant, so it was held for review.
+The React front end has a form for the citizen and this inbox for the civil servant. Here the agent was confident but found no identity document, so the case was held for review.
 
-![Review inbox with a case held for review, its missing information and the triage form](docs/images/review-inbox.png)
+![Review inbox of the signed-in civil servant: a case held for review, its missing information and the triage form](docs/images/review-inbox.png)
 
 ### One trace across services, broker, agent and model
 
@@ -67,6 +68,7 @@ The React front end has a form for the citizen and this inbox for the civil serv
 |---|---|
 | **AI agents** | Microsoft Agent Framework agent with **function calling** (tools), **structured output**, guardrails against hallucinated codes and a measured, layered prompt-injection defence |
 | **Multi-agent + MCP** | A triage **workflow** (Agent Framework Workflows: screen → classify → extract → second reviewer → decide) and an **MCP server** that serves the procedure catalogue to the agent and to any IDE |
+| **Security** | OpenID Connect (Keycloak locally), citizen and civil-servant roles, ownership checks, event endpoints closed to everyone but Dapr |
 | **Human-in-the-loop** | Business rule in the domain: auto-accept only above a confidence threshold and with no missing information |
 | **Architecture** | Clean Architecture + DDD aggregate, ports & adapters, integration events, transactional outbox, idempotent consumers |
 | **Cloud-native** | .NET Aspire orchestration, Dapr sidecars (pub/sub + state), infrastructure swappable by YAML |
@@ -92,7 +94,7 @@ The first run downloads the model (`qwen2.5:3b` by default, ~1.9 GB). On CPU, ex
 dotnet run --project src/CaseFlow.AppHost -- --Ollama:Model=llama3.2
 ```
 
-Open the `web` resource from the dashboard to submit a request and review it. You can also use [`requests.http`](requests.http) or the Scalar UI at `/scalar` of each service.
+Open the `web` resource from the dashboard and sign in: `citizen` / `citizen` submits requests, `officer` / `officer` reviews them (demo users of the local Keycloak realm). You can also use [`requests.http`](requests.http) or the Scalar UI at `/scalar` of each service.
 `POST /api/triage/preview` on the Triage API runs the agent synchronously, which is handy for trying prompts.
 
 The procedure catalogue is also an MCP server ([ADR 0008](docs/adr/0008-procedures-mcp-server.md)). To use it from an IDE, run `dotnet run --project src/Services/Procedures/CaseFlow.Procedures.Mcp` and connect to `http://localhost:5180/mcp` ([`.mcp.json`](.mcp.json) does it for Claude Code).
@@ -127,7 +129,7 @@ dotnet run --project evals/CaseFlow.Triage.Evaluation -- http://localhost:11434 
 ```
 
 ## Roadmap
-OAuth2/OIDC, Azure Container Apps deployment.
+Audit trail, Azure Container Apps deployment.
 Details in [docs/roadmap.md](docs/roadmap.md).
 
 ## License

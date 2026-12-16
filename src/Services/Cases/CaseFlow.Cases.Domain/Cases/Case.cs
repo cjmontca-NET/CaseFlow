@@ -15,6 +15,8 @@ public sealed class Case : AggregateRoot
     private Case() { } // for serializers
 
     public string Reference { get; private init; } = string.Empty;
+    /// <summary>Identifier of the signed-in user who submitted it. Null for cases stored before there was authentication.</summary>
+    public string? SubmittedBy { get; private init; }
     public string ApplicantName { get; private init; } = string.Empty;
     public string ApplicantEmail { get; private init; } = string.Empty;
     public string Subject { get; private init; } = string.Empty;
@@ -25,8 +27,9 @@ public sealed class Case : AggregateRoot
     public bool TriagedByHuman { get; private set; }
     public IReadOnlyList<StatusChange> History => _history.AsReadOnly();
 
-    public static Case Submit(string applicantName, string applicantEmail, string subject, string description, TimeProvider clock)
+    public static Case Submit(string submittedBy, string applicantName, string applicantEmail, string subject, string description, TimeProvider clock)
     {
+        if (string.IsNullOrWhiteSpace(submittedBy)) throw new DomainException("The submitting user is required.");
         if (string.IsNullOrWhiteSpace(applicantName)) throw new DomainException("Applicant name is required.");
         if (string.IsNullOrWhiteSpace(applicantEmail) || !applicantEmail.Contains('@')) throw new DomainException("A valid applicant email is required.");
         if (string.IsNullOrWhiteSpace(subject)) throw new DomainException("Subject is required.");
@@ -38,6 +41,7 @@ public sealed class Case : AggregateRoot
         {
             Id = id,
             Reference = $"EXP-{now:yyyy}-{id.ToString("N")[^8..].ToUpperInvariant()}",
+            SubmittedBy = submittedBy,
             ApplicantName = applicantName.Trim(),
             ApplicantEmail = applicantEmail.Trim(),
             Subject = subject.Trim(),
@@ -104,6 +108,7 @@ public sealed class Case : AggregateRoot
         {
             Id = s.Id,
             Reference = s.Reference,
+            SubmittedBy = s.SubmittedBy,
             ApplicantName = s.ApplicantName,
             ApplicantEmail = s.ApplicantEmail,
             Subject = s.Subject,
@@ -118,7 +123,7 @@ public sealed class Case : AggregateRoot
     }
 
     public CaseSnapshot ToSnapshot() => new(
-        Id, Reference, ApplicantName, ApplicantEmail, Subject, Description, SubmittedAt, Status, Triage, TriagedByHuman, [.. _history]);
+        Id, Reference, ApplicantName, ApplicantEmail, Subject, Description, SubmittedAt, Status, Triage, TriagedByHuman, [.. _history], SubmittedBy);
 }
 
 public sealed record StatusChange(CaseStatus Status, DateTimeOffset At, string Reason);
@@ -135,4 +140,5 @@ public sealed record CaseSnapshot(
     CaseStatus Status,
     TriageDecision? Triage,
     bool TriagedByHuman,
-    List<StatusChange> History);
+    List<StatusChange> History,
+    string? SubmittedBy = null);

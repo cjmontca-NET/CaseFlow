@@ -7,6 +7,7 @@ using Scalar.AspNetCore;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+builder.AddCaseFlowAuthentication();
 builder.Services.AddOpenApi();
 // Statuses and priorities travel as names over HTTP. The state store keeps its own serializer.
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
@@ -20,6 +21,8 @@ builder.Services.AddExceptionHandler<DomainExceptionHandler>();
 var app = builder.Build();
 
 app.UseExceptionHandler();
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseCloudEvents();
 app.MapSubscribeHandler();
 

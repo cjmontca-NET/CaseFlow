@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
+import type { Session } from './auth';
 import { createStore } from './store';
 import type { Case, Procedure } from './types';
 
@@ -30,11 +31,15 @@ const procedures: Procedure[] = [
   { code: 'QUEJA-SERVICIO', name: 'Service complaint', department: 'Services', requiredInformation: [], legalDeadlineDays: 30 },
 ];
 
+const authorizations: (string | null)[] = [];
+
 /** Answers each API call from a table of "METHOD /path" entries and records what was sent. */
 function fakeApi(routes: Record<string, { status?: number; body: unknown }>) {
   const sent: unknown[] = [];
+  authorizations.length = 0;
   vi.stubGlobal('fetch', async (request: Request) => {
     const { pathname } = new URL(request.url);
+    authorizations.push(request.headers.get('authorization'));
     const route = routes[`${request.method} ${pathname}`];
     if (!route) return new Response(null, { status: 404 });
     if (request.method === 'POST') sent.push(await request.json());
@@ -43,10 +48,13 @@ function fakeApi(routes: Record<string, { status?: number; body: unknown }>) {
   return sent;
 }
 
-function renderApp() {
+const citizen: Session = { name: 'citizen', isCitizen: true, isCivilServant: false, signOut: () => {} };
+const officer: Session = { ...citizen, name: 'officer', isCitizen: false, isCivilServant: true };
+
+function renderApp(session: Session = citizen) {
   render(
-    <Provider store={createStore()}>
-      <App />
+    <Provider store={createStore(async () => `token-of-${session.name}`)}>
+      <App session={session} />
     </Provider>,
   );
   return userEvent.setup();
@@ -104,9 +112,8 @@ describe('review inbox', () => {
       'GET /api/procedures': { body: procedures },
       'POST /api/cases/1/review': { body: { ...pending, status: 'Triaged' } },
     });
-    const user = renderApp();
+    const user = renderApp(officer);
 
-    await user.click(screen.getByRole('button', { name: 'Review inbox' }));
     await user.click(await screen.findByRole('button', { name: /EXP-2026-AAAA0001/ }));
 
     const procedure = screen.getByLabelText<HTMLSelectElement>('Procedure');
@@ -115,7 +122,6 @@ describe('review inbox', () => {
     expect(screen.getByText(pending.description)).toBeDefined();
 
     await user.selectOptions(procedure, 'QUEJA-SERVICIO');
-    await user.type(screen.getByLabelText('Reviewer'), 'officer.01');
     await user.click(screen.getByRole('button', { name: 'Confirm triage' }));
 
     await vi.waitFor(() =>
@@ -124,9 +130,19 @@ describe('review inbox', () => {
           procedureCode: 'QUEJA-SERVICIO',
           priority: 'Normal',
           summary: pending.triage!.summary,
-          reviewer: 'officer.01',
         },
       ]),
     );
+  });
+});
+
+describe('signed-in user', () => {
+  it('sends their token with every call and shows only what their role allows', async () => {
+    fakeApi({ 'GET /api/cases': { body: [] }, 'GET /api/procedures': { body: procedures } });
+    renderApp(officer);
+
+    expect(await screen.findByText('No cases are waiting for review.')).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Send request' })).toBeNull();
+    expect(authorizations).toEqual(['Bearer token-of-officer', 'Bearer token-of-officer']);
   });
 });
