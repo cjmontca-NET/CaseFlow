@@ -26,7 +26,7 @@ jobs:
         run: |
           curl -sSfL -o "$RUNNER_TEMP/func.zip" https://cdn.functions.azure.com/public/4.0.317785/Azure.Functions.Cli.linux-x64.4.17.0.zip
           unzip -q "$RUNNER_TEMP/func.zip" -d "$RUNNER_TEMP/func"
-          chmod +x "$RUNNER_TEMP/func/func" "$RUNNER_TEMP/func/gozip"
+          chmod +x "$RUNNER_TEMP/func/func"
           echo "$RUNNER_TEMP/func" >> "$GITHUB_PATH"
       - name: Restore
         run: dotnet restore
