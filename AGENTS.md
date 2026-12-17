@@ -100,6 +100,7 @@ Cases API Scalar UI: `http://localhost:<port>/scalar` (port shown in the dashboa
 - ✅ Builds with 0 warnings; 68 .NET tests (46 unit, 22 integration) and 4 front-end tests pass.
 - ✅ End-to-end run with Dapr + Ollama (`qwen2.5:3b`, CPU, about 1 to 2 min per case): 4/4 sample requests got the right procedure, 3/4 the right missing information.
 - ⚠️ Evaluation (22 cases, `qwen2.5:3b`, with the workflow): procedure 21/22, missing information 18/22, injection flag 20/22, no unsafe acceptance 22/22. Single cases vary between runs (small model on CPU); see docs/evaluation.md.
+- ⏸️ Not deployed to Azure, by decision (cost); see `docs/deployment.md`.
 - ✅ Summaries are one English sentence, written from the request alone, without identity numbers or emails.
 
 ## Next steps (suggested order, one PR each)
@@ -114,6 +115,6 @@ Cases API Scalar UI: `http://localhost:<port>/scalar` (port shown in the dashboa
 8. ~~**Audit trail**~~ done (`CaseFlow.Audit.Functions`, ADR 0011).
 9. ~~**React + TypeScript front-end**~~ done (`src/Web/caseflow-web`).
 10. ~~**Integration tests**~~ done (`tests/CaseFlow.IntegrationTests`).
-11. **Deploy** to Azure Container Apps with `azd` (Service Bus + Cosmos DB Dapr components) and link the demo in the README.
+11. **Deploy** to Azure Container Apps with `azd`: on hold because of its running cost (design in `docs/deployment.md`). Do not create Azure resources unless asked.
 
 When finishing a step: keep the build at 0 warnings, add or update tests, update `README.md`, `docs/roadmap.md` and this file's "Current status".

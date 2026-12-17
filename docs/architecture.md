@@ -16,6 +16,8 @@ flowchart LR
     aspire[.NET Aspire AppHost<br/>dashboard + OpenTelemetry] -.orchestrates.-> cases & triage & llm
 ```
 
+The Azure services in the diagram are the intended targets; only the local ones have been run ([deployment.md](deployment.md)).
+
 ## Flow
 
 1. A signed-in citizen submits a request ([ADR 0010](adr/0010-authentication-and-authorisation.md)). `Cases API` validates it in the domain (`Case.Submit`), and stores it through the Dapr state store, whose transactional outbox publishes `CaseSubmittedIntegrationEvent` in the same unit ([ADR 0009](adr/0009-transactional-outbox.md)).

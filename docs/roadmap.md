@@ -10,4 +10,4 @@ Each item is a self-contained PR, so the commit history tells the story.
 - [x] **Audit trail**: domain events consumed by a central Azure Function (isolated worker) with an append-only log ([ADR 0011](adr/0011-audit-trail-azure-function.md)).
 - [x] **React + TypeScript front-end** (Redux Toolkit, Vitest): citizen form + review inbox.
 - [x] **Integration tests** with `Aspire.Hosting.Testing`, real Dapr and Redis, and a scripted model.
-- [ ] **Deploy** to Azure Container Apps with `azd` (Service Bus + Cosmos DB components).
+- [ ] **Deploy** to Azure Container Apps with `azd`: not carried out, because of its running cost. Design, estimate and open questions in [deployment.md](deployment.md).

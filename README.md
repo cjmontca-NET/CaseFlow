@@ -9,6 +9,9 @@ procedures, and a **civil servant stays in the loop** whenever the AI is not con
 It reproduces, with my own code and a fictional domain, the kind of system I have built professionally:
 automating public-sector processes with AI on top of .NET microservices, Dapr, Azure messaging and Cosmos DB.
 
+It runs entirely on your machine, with no paid services. It is not deployed to Azure;
+[docs/deployment.md](docs/deployment.md) explains how it would be and what it would cost.
+
 ## See it working
 
 A citizen writes in Spanish:
@@ -62,6 +65,8 @@ The React front end has a form for the citizen and this inbox for the civil serv
 
 ![Aspire dashboard with both APIs, their Dapr sidecars, Ollama and Open WebUI](docs/images/aspire-resources.png)
 
+*This screenshot and the trace are from an earlier stage, before the MCP server, sign-in and the audit function were added.*
+
 ## What it shows
 
 | Area | Implementation |
@@ -72,7 +77,7 @@ The React front end has a form for the citizen and this inbox for the civil serv
 | **Audit** | An **Azure Function** (isolated worker) keeps an append-only log of who did what, fed by domain events through Dapr |
 | **Human-in-the-loop** | Business rule in the domain: auto-accept only above a confidence threshold and with no missing information |
 | **Architecture** | Clean Architecture + DDD aggregate, ports & adapters, integration events, transactional outbox, idempotent consumers |
-| **Cloud-native** | .NET Aspire orchestration, Dapr sidecars (pub/sub + state), infrastructure swappable by YAML |
+| **Cloud-native** | .NET Aspire orchestration, Dapr sidecars (pub/sub + state), infrastructure chosen in component YAML (only Redis has been run) |
 | **Front end** | React + TypeScript, Redux Toolkit (RTK Query), Vitest + Testing Library |
 | **Observability** | OpenTelemetry traces/metrics/logs, including LLM calls, in the Aspire dashboard |
 | **Quality** | xUnit v3 unit and integration tests (Aspire, real Dapr, scripted model), evaluation suite, warnings as errors, CI on GitHub Actions |
@@ -119,7 +124,7 @@ information in 18/22, injection correctly flagged (or not) in 20/22, and no case
 
 **Prompt injection, measured before and after** ([ADR 0004](docs/adr/0004-prompt-injection-defence.md)): the first version noticed none
 of four attacks and accepted two without review. The layered defence flags all four. On three further attacks written after the design,
-it flags only one, and one of the missed ones was accepted without review. A small local model is not a security boundary.
+it flags only one. When first measured, one of the missed ones was accepted without review; in the latest run neither was. A small local model is not a security boundary.
 
 It needs an Ollama server with the model pulled:
 
@@ -130,8 +135,8 @@ dotnet run --project evals/CaseFlow.Triage.Evaluation -- http://localhost:11434 
 ```
 
 ## Roadmap
-Azure Container Apps deployment.
-Details in [docs/roadmap.md](docs/roadmap.md).
+The planned features are done. Deploying to Azure is designed but not carried out, because of its running cost
+([docs/deployment.md](docs/deployment.md)). Details in [docs/roadmap.md](docs/roadmap.md).
 
 ## License
 MIT
