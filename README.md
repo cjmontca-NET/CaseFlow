@@ -57,11 +57,9 @@ The React front end has a form for the citizen and this inbox for the civil serv
 
 ![Review inbox of the signed-in civil servant: a case held for review, its missing information and the triage form](docs/images/review-inbox.png)
 
-### The triage of a case, traced
+### One trace across services, broker, agent and model
 
-![Trace of a triage: Dapr pub/sub delivery, MCP catalogue calls, agent steps and LLM calls](docs/images/aspire-trace.png)
-
-The trace starts when Dapr delivers the event. The request that created the case is a separate trace, because the outbox publishes in the background.
+![Distributed trace of a case: Cases API, Dapr pub/sub, MCP catalogue calls, agent steps and LLM calls](docs/images/aspire-trace.png)
 
 ### Orchestrated with .NET Aspire
 

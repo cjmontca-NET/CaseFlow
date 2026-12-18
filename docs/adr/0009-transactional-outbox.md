@@ -19,6 +19,6 @@ Use the outbox built into the Dapr state store building block.
 - ✅ The integration tests exercise it end to end: a case is only triaged if the outbox delivers its event.
 - ⚠️ Delivery is at least once, as before: handlers stay idempotent.
 - ⚠️ Dapr uses an internal topic on the same pub/sub, so publishing is asynchronous: `POST /api/cases` returns before the event reaches `case-submitted`.
-- ⚠️ In the Aspire dashboard the trace of `POST /api/cases` no longer includes the triage: it appears as a separate trace that starts at the event delivery. Not investigated further.
+- ⚠️ Dapr 1.19 leaves the `traceparent` of an outbox event empty (it only fills the older `traceid` field), so the triage showed up as a separate trace. The runtime copies the metadata of the stored operation into the cloud event, so `DaprCaseRepository` puts the current `traceparent` there and the trace is whole again. It relies on that runtime behaviour: check it when upgrading Dapr.
 - ⚠️ `case-triaged` needs no outbox: Triage stores nothing, and if publishing fails Dapr redelivers `case-submitted`.
 - ⚠️ Not verified on Azure. Cosmos DB only runs a transaction inside one partition and the outbox writes its own marker key, so the deployment step must check the partition key settings.

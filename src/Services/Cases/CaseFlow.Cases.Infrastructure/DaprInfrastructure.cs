@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using CaseFlow.Cases.Application;
 using CaseFlow.Cases.Domain.Cases;
@@ -57,13 +58,31 @@ public sealed class DaprCaseRepository(DaprClient dapr) : ICaseRepository
             ["outbox.projection"] = "true",
             ["contentType"] = "application/json"
         };
+        var trace = TraceContext();
         await dapr.ExecuteStateTransactionAsync(
             store,
             [
-                new StateTransactionRequest(key, Serialize(@case.ToSnapshot()), StateOperationType.Upsert),
+                new StateTransactionRequest(key, Serialize(@case.ToSnapshot()), StateOperationType.Upsert, metadata: trace),
                 new StateTransactionRequest(key, Serialize(integrationEvent), StateOperationType.Upsert, metadata: projection)
             ],
             cancellationToken: ct);
+    }
+
+    /// <summary>
+    /// Dapr 1.19 leaves the <c>traceparent</c> of an outbox event empty, so the consumer starts a new trace.
+    /// The runtime copies the metadata of the stored operation (not of the projection) into the cloud event,
+    /// so the trace context travels there and the consumer joins the trace of the request (ADR 0009).
+    /// </summary>
+    private static Dictionary<string, string> TraceContext()
+    {
+        var metadata = new Dictionary<string, string>();
+        if (Activity.Current is not { Id: { } traceparent } activity)
+            return metadata;
+
+        metadata["traceparent"] = traceparent;
+        if (!string.IsNullOrEmpty(activity.TraceStateString))
+            metadata["tracestate"] = activity.TraceStateString;
+        return metadata;
     }
 
     private byte[] Serialize<T>(T value) => JsonSerializer.SerializeToUtf8Bytes(value, dapr.JsonSerializerOptions);
